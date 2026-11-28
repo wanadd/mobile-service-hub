@@ -1,14 +1,6 @@
 name: Windows x64 RC
 on:
   workflow_dispatch:
-  push:
-    branches: [main]
-    paths:
-      - 'msh/**'
-      - 'tests/**'
-      - 'catalog/**'
-      - 'deploy/windows/**'
-      - '.github/workflows/windows-build.yml'
 permissions:
   contents: read
 concurrency:
