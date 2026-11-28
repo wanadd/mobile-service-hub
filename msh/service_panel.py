@@ -328,6 +328,8 @@ class ServicePanel(QWidget):
         self.apps_search = QLineEdit()
         self.apps_search.setPlaceholderText("Название приложения")
         box.addWidget(self.apps_search)
+        self.android_sources_button = button("RuStore и официальные источники APK", self.open_android_sources)
+        box.addWidget(self.android_sources_button)
         self.apps_list = QListWidget()
         self.apps_list.setSelectionMode(QAbstractItemView.SelectionMode.MultiSelection)
         self.apps_list.setMinimumHeight(170)
@@ -924,6 +926,7 @@ class ServicePanel(QWidget):
         self.screen_stop.setEnabled(self.screen_running)
         self.screen_home.setEnabled(not self.screen_running and not self.busy)
         self.apps_all.setEnabled(active and self.apps_list.count()>0)
+        self.android_sources_button.setEnabled(active)
         self.apps_check.setEnabled(active and bool(self.apps_list.selectedItems()))
         self.apps_permission.setEnabled(active and bool(self.apps_ready))
         self.apps_start.setEnabled(active and bool(self.apps_ready) and self.apps_permission.isChecked())
@@ -1508,6 +1511,11 @@ class ServicePanel(QWidget):
         self.clear_apps()
         self.stack.setCurrentIndex(7)
         self.request("apps_catalog")
+
+    def open_android_sources(self):
+        if self.busy or self.brand==APPLE:return
+        from .android_source_dialog import AndroidSourcesDialog
+        AndroidSourcesDialog(self).exec()
 
     def check_apps(self):
         selected = tuple(item.data(Qt.ItemDataRole.UserRole) for item in self.apps_list.selectedItems())

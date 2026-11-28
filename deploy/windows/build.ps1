@@ -20,6 +20,8 @@ Invoke-Checked $Py @("-m","pip","check")
 $env:QT_QPA_PLATFORM = "offscreen"
 Invoke-Checked $Py @("-m","unittest","discover","-s","tests","-p","test_distribution.py","-v")
 Invoke-Checked $Py @("-m","unittest","discover","-s","tests","-p","test_windows_client.py","-v")
+Invoke-Checked $Py @("-m","unittest","discover","-s","tests","-p","test_android_sources.py","-v")
+Invoke-Checked $Py @("-m","unittest","discover","-s","tests","-p","test_apk_intake.py","-v")
 $Version = (& $Py -c "from msh.release import VERSION; print(VERSION)").Trim()
 if ($LASTEXITCODE -ne 0 -or $Version -notmatch '^\d+\.\d+\.\d+$') { throw "Version not found" }
 $Common = @("-m","PyInstaller","--noconfirm","--clean","--onedir","--paths",$Root,"--name","MobileServiceHub","--workpath","build/windows","--specpath","build/windows","--add-data","$Root/catalog/android.json:catalog","--add-data","$Root/catalog/ios.json:catalog","--add-data","$Root/catalog/ios_packages.json:catalog")
