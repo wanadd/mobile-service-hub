@@ -1,0 +1,26 @@
+# Linux staging template only; provision OS user and source/venv first.
+[Unit]
+Description=Mobile Service Hub station API
+After=network.target
+
+[Service]
+Type=simple
+User=msh
+Group=msh
+WorkingDirectory=/opt/mobile-service-hub
+ExecStart=/opt/mobile-service-hub/.venv/bin/python -m msh.server --db /var/lib/mobile-service-hub/commercial.sqlite3 serve --port 8770
+Restart=on-failure
+RestartSec=5
+UMask=0077
+StateDirectory=mobile-service-hub
+StateDirectoryMode=0700
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/var/lib/mobile-service-hub
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+LimitNOFILE=1024
+
+[Install]
+WantedBy=multi-user.target

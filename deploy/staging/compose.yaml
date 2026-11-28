@@ -1,0 +1,94 @@
+# Local-only staging; use an explicit project name and private secret directory.
+# No database or backend ports are published.
+services:
+  db:
+    image: postgres:16-bookworm@sha256:5264710be20f409750ac6dc4e5706dcef929c87e241605463f0f9aefa932a8d9
+    environment:
+      POSTGRES_DB: msh_staging
+      POSTGRES_USER: msh_owner
+      POSTGRES_PASSWORD_FILE: /run/secrets/db_owner
+      POSTGRES_INITDB_ARGS: "--auth-host=scram-sha-256 --auth-local=scram-sha-256"
+    secrets: [db_owner]
+    volumes: [database:/var/lib/postgresql/data]
+    networks: [database]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U msh_owner -d msh_staging"]
+      interval: 3s
+      timeout: 3s
+      retries: 30
+    restart: unless-stopped
+  bootstrap:
+    image: msh-staging:0.9.0
+    build:
+      context: ../..
+      dockerfile: deploy/staging/Dockerfile
+    command: [bootstrap]
+    environment: {MSH_STAGING: "1"}
+    secrets: [db_owner, db_service, admin_initial]
+    networks: [database]
+    depends_on:
+      db: {condition: service_healthy}
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+  api:
+    image: msh-staging:0.9.0
+    command: [api]
+    environment: {MSH_STAGING: "1"}
+    secrets: [db_service]
+    volumes: [repository:/state]
+    networks: [database, front]
+    depends_on:
+      bootstrap: {condition: service_completed_successfully}
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8770/health/ready', timeout=5).close()"]
+      interval: 5s
+      timeout: 8s
+      retries: 12
+    restart: unless-stopped
+  admin:
+    image: msh-staging:0.9.0
+    command: [admin]
+    environment: {MSH_STAGING: "1"}
+    secrets: [db_service]
+    volumes: [repository:/state]
+    networks: [database, front]
+    depends_on:
+      bootstrap: {condition: service_completed_successfully}
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    restart: unless-stopped
+  proxy:
+    image: caddy:2-alpine@sha256:003a97808e781aa9f7e75cc2f43d34d461099031faf5e20faefb9f61126836f0
+    ports:
+      - "127.0.0.1:18443:18443"
+      - "127.0.0.1:18444:18444"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - certificates:/data
+      - proxyconfig:/config
+    networks: [front]
+    depends_on:
+      api: {condition: service_healthy}
+      admin: {condition: service_started}
+    restart: unless-stopped
+    security_opt: ["no-new-privileges:true"]
+secrets:
+  db_owner: {file: "${MSH_STAGING_SECRETS:?prepare secrets}/db_owner"}
+  db_service: {file: "${MSH_STAGING_SECRETS:?prepare secrets}/db_service"}
+  admin_initial: {file: "${MSH_STAGING_SECRETS:?prepare secrets}/admin_initial"}
+networks:
+  database: {internal: true}
+  front: {}
+volumes:
+  database: {}
+  repository: {}
+  certificates: {}
+  proxyconfig: {}

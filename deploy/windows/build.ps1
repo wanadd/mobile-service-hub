@@ -1,0 +1,51 @@
+param([switch]$Installer,[string]$Python = "python",[string]$Wheelhouse = "")
+$ErrorActionPreference = "Stop"
+$Root = (Resolve-Path (Join-Path $PSScriptRoot "../..")).Path
+Set-Location $Root
+if ($env:OS -ne "Windows_NT") { throw "Build requires Windows x64." }
+function Invoke-Checked([string]$Exe,[string[]]$Arguments) {
+    & $Exe @Arguments
+    if ($LASTEXITCODE -ne 0) { throw "Build step failed: $Exe ($LASTEXITCODE)" }
+}
+Invoke-Checked $Python @("-c","import sys,platform; assert sys.version_info[:2]==(3,12) and platform.machine().lower() in ('amd64','x86_64'), 'Python 3.12 x64 required'")
+Invoke-Checked $Python @("-m","venv",".venv-win")
+$Py = Join-Path $Root ".venv-win/Scripts/python.exe"
+$PipArgs = @("-m","pip","install","--require-hashes","--only-binary=:all:","-r","deploy/windows/requirements-windows-x64.lock")
+if ($Wheelhouse) {
+    $Wheelhouse = (Resolve-Path $Wheelhouse).Path
+    $PipArgs += @("--no-index","--find-links",$Wheelhouse)
+}
+Invoke-Checked $Py $PipArgs
+Invoke-Checked $Py @("-m","pip","check")
+$env:QT_QPA_PLATFORM = "offscreen"
+Invoke-Checked $Py @("-m","unittest","discover","-s","tests","-p","test_distribution.py","-v")
+Invoke-Checked $Py @("-m","unittest","discover","-s","tests","-p","test_windows_client.py","-v")
+$Version = (& $Py -c "from msh.release import VERSION; print(VERSION)").Trim()
+if ($LASTEXITCODE -ne 0 -or $Version -notmatch '^\d+\.\d+\.\d+$') { throw "Version not found" }
+$Common = @("-m","PyInstaller","--noconfirm","--clean","--onedir","--paths",$Root,"--name","MobileServiceHub","--workpath","build/windows","--specpath","build/windows","--add-data","$Root/catalog/android.json:catalog","--add-data","$Root/catalog/ios.json:catalog","--add-data","$Root/catalog/ios_packages.json:catalog")
+$Entry = "$Root/deploy/windows/entry.py"
+# Separate console and windowed distributions: do not overwrite the tested console build.
+Invoke-Checked $Py ($Common + @("--distpath","dist/windows-console",$Entry))
+$ConsoleExe = Join-Path $Root "dist/windows-console/MobileServiceHub/MobileServiceHub.exe"
+Invoke-Checked $ConsoleExe @("--smoke-test")
+Invoke-Checked $Py ($Common + @("--distpath","dist/windows","--windowed",$Entry))
+$AppExe = Join-Path $Root "dist/windows/MobileServiceHub/MobileServiceHub.exe"
+$ReportDir = Join-Path $Root "build/windows/acceptance"
+New-Item -ItemType Directory -Force $ReportDir | Out-Null
+$Report = Join-Path $ReportDir ("smoke-" + [guid]::NewGuid().ToString("N") + ".json")
+# Windowed executable has no console. Wait and check the independent report.
+$Process = Start-Process -FilePath $AppExe -ArgumentList @("--station-smoke-report", ('"' + $Report + '"')) -PassThru
+if (!$Process.WaitForExit(120000)) { $Process.Kill(); throw "Frozen GUI smoke timed out" }
+if ($Process.ExitCode -ne 0 -or !(Test-Path $Report)) { throw "Frozen GUI smoke failed" }
+$Smoke = Get-Content $Report -Raw | ConvertFrom-Json
+if (!$Smoke.qt -or !$Smoke.frozen -or !$Smoke.seller_provisioning -or $Smoke.dpapi -ne "roundtrip_passed" -or $Smoke.platform -ne "win32" -or $Smoke.version -ne $Version) { throw "Frozen GUI acceptance mismatch" }
+Invoke-Checked $Py @("-c","import pefile,sys; p=pefile.PE(sys.argv[1],fast_load=True); assert p.FILE_HEADER.Machine==0x8664 and p.OPTIONAL_HEADER.Subsystem==2, 'Expected x64 GUI PE'",$AppExe)
+if ($Installer) {
+    $Compiler = Join-Path ${env:ProgramFiles(x86)} "Inno Setup 6/ISCC.exe"
+    if (!(Test-Path $Compiler)) { throw "Install Inno Setup 6 from its official distribution." }
+    Invoke-Checked $Compiler @("/DAppVersion=$Version","deploy/windows/installer.iss")
+    $SetupExe = Join-Path $Root "dist/installer/MobileServiceHub-$Version-x64.exe"
+    if (!(Test-Path $SetupExe)) { throw "Installer not produced" }
+    Get-FileHash $SetupExe -Algorithm SHA256
+}
+Write-Host "Native build and frozen GUI/DPAPI smoke passed. Hardware and production signatures still require acceptance."

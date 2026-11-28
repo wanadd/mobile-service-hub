@@ -1,0 +1,496 @@
+{
+  "schema": 1,
+  "apps": [
+    {
+      "key": "sber-online",
+      "name": "Сбербанк Онлайн",
+      "category": "finance",
+      "bundle_id": null,
+      "store_id": null,
+      "observations": [
+        {
+          "region": "ru",
+          "day": "2022-08-23",
+          "state": "unavailable",
+          "source": "https://www.interfax.ru/business/857817",
+          "note": "Историческое сообщение о недоступности указанного приложения; новые версии и аналоги проверяются отдельно."
+        }
+      ],
+      "authorization": "unverified",
+      "versions": [],
+      "tests": []
+    },
+    {
+      "key": "vtb-online",
+      "name": "ВТБ Онлайн",
+      "category": "finance",
+      "bundle_id": null,
+      "store_id": null,
+      "observations": [
+        {
+          "region": "ru",
+          "day": "2022-08-23",
+          "state": "unavailable",
+          "source": "https://www.interfax.ru/business/857817",
+          "note": "Историческое сообщение о недоступности указанного приложения; новые версии и аналоги проверяются отдельно."
+        }
+      ],
+      "authorization": "unverified",
+      "versions": [],
+      "tests": []
+    },
+    {
+      "key": "sbol",
+      "name": "СБОЛ",
+      "category": "finance",
+      "bundle_id": null,
+      "store_id": null,
+      "observations": [
+        {
+          "region": "ru",
+          "day": "2022-08-23",
+          "state": "unavailable",
+          "source": "https://www.interfax.ru/business/857817",
+          "note": "Историческое сообщение о недоступности указанного приложения; новые версии и аналоги проверяются отдельно."
+        }
+      ],
+      "authorization": "unverified",
+      "versions": [],
+      "tests": []
+    },
+    {
+      "key": "balance-vtb",
+      "name": "Баланс (ВТБ)",
+      "category": "finance",
+      "bundle_id": null,
+      "store_id": null,
+      "observations": [
+        {
+          "region": "ru",
+          "day": "2022-08-23",
+          "state": "unavailable",
+          "source": "https://www.interfax.ru/business/857817",
+          "note": "Историческое сообщение о недоступности указанного приложения; новые версии и аналоги проверяются отдельно."
+        }
+      ],
+      "authorization": "unverified",
+      "versions": [],
+      "tests": []
+    },
+    {
+      "key": "red-shield",
+      "name": "Red Shield VPN",
+      "category": "utilities",
+      "bundle_id": null,
+      "store_id": null,
+      "observations": [
+        {
+          "region": "ru",
+          "day": "2024-09-02",
+          "state": "removed",
+          "source": "https://www.hrw.org/news/2024/09/02/joint-open-letter-apple-stop-censoring-runet",
+          "note": "Сообщение об удалениях 4 июля 2024 года."
+        }
+      ],
+      "authorization": "unverified",
+      "versions": [],
+      "tests": []
+    },
+    {
+      "key": "le-vpn",
+      "name": "Le VPN",
+      "category": "utilities",
+      "bundle_id": null,
+      "store_id": null,
+      "observations": [
+        {
+          "region": "ru",
+          "day": "2024-09-02",
+          "state": "removed",
+          "source": "https://www.hrw.org/news/2024/09/02/joint-open-letter-apple-stop-censoring-runet",
+          "note": "Сообщение об удалениях 4 июля 2024 года."
+        }
+      ],
+      "authorization": "unverified",
+      "versions": [],
+      "tests": []
+    },
+    {
+      "key": "hidemyname",
+      "name": "HideMyName",
+      "category": "utilities",
+      "bundle_id": null,
+      "store_id": null,
+      "observations": [
+        {
+          "region": "ru",
+          "day": "2024-09-02",
+          "state": "removed",
+          "source": "https://www.hrw.org/news/2024/09/02/joint-open-letter-apple-stop-censoring-runet",
+          "note": "Сообщение об удалениях 4 июля 2024 года."
+        }
+      ],
+      "authorization": "unverified",
+      "versions": [],
+      "tests": []
+    },
+    {
+      "key": "planetvpn",
+      "name": "PlanetVPN",
+      "category": "utilities",
+      "bundle_id": null,
+      "store_id": null,
+      "observations": [
+        {
+          "region": "ru",
+          "day": "2024-09-02",
+          "state": "removed",
+          "source": "https://www.hrw.org/news/2024/09/02/joint-open-letter-apple-stop-censoring-runet",
+          "note": "Сообщение об удалениях 4 июля 2024 года."
+        }
+      ],
+      "authorization": "unverified",
+      "versions": [],
+      "tests": []
+    },
+    {
+      "key": "adguard-vpn",
+      "name": "AdGuard VPN",
+      "category": "utilities",
+      "bundle_id": null,
+      "store_id": null,
+      "observations": [
+        {
+          "region": "ru",
+          "day": "2024-09-02",
+          "state": "removed",
+          "source": "https://www.hrw.org/news/2024/09/02/joint-open-letter-apple-stop-censoring-runet",
+          "note": "Сообщение об удалениях 4 июля 2024 года."
+        }
+      ],
+      "authorization": "unverified",
+      "versions": [],
+      "tests": []
+    },
+    {
+      "key": "whatsapp",
+      "name": "WhatsApp",
+      "category": "social",
+      "bundle_id": null,
+      "store_id": "310633997",
+      "observations": [
+        {
+          "region": "cn",
+          "day": "2024-04-19",
+          "state": "removed",
+          "source": "https://www.reuters.com/technology/apple-removes-whatsapp-threads-china-app-store-wsj-reports-2024-04-19/",
+          "note": "Историческое сообщение о китайском App Store; не распространяется на другие страны."
+        },
+        {
+          "region": "us",
+          "day": "2026-11-28",
+          "state": "listed",
+          "source": "https://apps.apple.com/us/app/whatsapp-messenger/id310633997",
+          "note": "Публичная карточка найдена в веб-источнике на дату проверки. Загрузка не проверена."
+        }
+      ],
+      "authorization": "unverified",
+      "versions": [],
+      "tests": []
+    },
+    {
+      "key": "threads",
+      "name": "Threads",
+      "category": "social",
+      "bundle_id": null,
+      "store_id": "6446901002",
+      "observations": [
+        {
+          "region": "cn",
+          "day": "2024-04-19",
+          "state": "removed",
+          "source": "https://www.reuters.com/technology/apple-removes-whatsapp-threads-china-app-store-wsj-reports-2024-04-19/",
+          "note": "Историческое сообщение о китайском App Store; не распространяется на другие страны."
+        },
+        {
+          "region": "us",
+          "day": "2026-11-28",
+          "state": "listed",
+          "source": "https://apps.apple.com/us/app/threads/id6446901002",
+          "note": "Публичная карточка найдена в веб-источнике на дату проверки. Загрузка не проверена."
+        }
+      ],
+      "authorization": "unverified",
+      "versions": [],
+      "tests": []
+    },
+    {
+      "key": "signal",
+      "name": "Signal",
+      "category": "social",
+      "bundle_id": null,
+      "store_id": "874139669",
+      "observations": [
+        {
+          "region": "cn",
+          "day": "2024-04-19",
+          "state": "removed",
+          "source": "https://www.reuters.com/technology/apple-removes-whatsapp-threads-china-app-store-wsj-reports-2024-04-19/",
+          "note": "Историческое сообщение о китайском App Store; не распространяется на другие страны."
+        },
+        {
+          "region": "us",
+          "day": "2026-11-28",
+          "state": "listed",
+          "source": "https://apps.apple.com/us/app/signal-private-messenger/id874139669",
+          "note": "Публичная карточка найдена в веб-источнике на дату проверки. Загрузка не проверена."
+        }
+      ],
+      "authorization": "unverified",
+      "versions": [],
+      "tests": []
+    },
+    {
+      "key": "telegram",
+      "name": "Telegram",
+      "category": "social",
+      "bundle_id": null,
+      "store_id": "686449807",
+      "observations": [
+        {
+          "region": "cn",
+          "day": "2024-04-19",
+          "state": "removed",
+          "source": "https://www.reuters.com/technology/apple-removes-whatsapp-threads-china-app-store-wsj-reports-2024-04-19/",
+          "note": "Историческое сообщение о китайском App Store; не распространяется на другие страны."
+        },
+        {
+          "region": "us",
+          "day": "2026-11-28",
+          "state": "listed",
+          "source": "https://apps.apple.com/us/app/telegram-messenger/id686449807",
+          "note": "Публичная карточка найдена в веб-источнике на дату проверки. Загрузка не проверена."
+        }
+      ],
+      "authorization": "unverified",
+      "versions": [],
+      "tests": []
+    },
+    {
+      "key": "current-time",
+      "name": "Настоящее Время",
+      "category": "media",
+      "bundle_id": null,
+      "store_id": null,
+      "observations": [
+        {
+          "region": "ru",
+          "day": "2024-10-18",
+          "state": "removed",
+          "source": "https://www.rferl.org/a/apple-removal-russia-current-time-app-undesirable/33163824.html",
+          "note": "Сообщение издателя об удалении из российского App Store."
+        }
+      ],
+      "authorization": "unverified",
+      "versions": [],
+      "tests": []
+    },
+    {
+      "key": "radio-svoboda",
+      "name": "Радио Свобода",
+      "category": "media",
+      "bundle_id": null,
+      "store_id": null,
+      "observations": [
+        {
+          "region": "ru",
+          "day": "2024-11-15",
+          "state": "removed",
+          "source": "https://www.reuters.com/technology/apple-deletes-us-funded-rferl-news-app-russian-app-store-news-outlet-says-2024-11-15/",
+          "note": "Сообщение об удалении приложения российской службы."
+        }
+      ],
+      "authorization": "unverified",
+      "versions": [],
+      "tests": []
+    },
+    {
+      "key": "spotify",
+      "name": "Spotify",
+      "category": "media",
+      "bundle_id": null,
+      "store_id": null,
+      "observations": [
+        {
+          "region": "ru",
+          "day": "2022-04-07",
+          "state": "service_suspended",
+          "source": "https://newsroom.spotify.com/2022-03-02/spotifys-statement-in-response-to-the-war-in-ukraine/",
+          "note": "Издатель объявил о прекращении работы сервиса с 11 апреля. Это не доказательство удаления из магазина."
+        }
+      ],
+      "authorization": "unverified",
+      "versions": [],
+      "tests": []
+    },
+    {
+      "key": "fortnite",
+      "name": "Fortnite",
+      "category": "games",
+      "bundle_id": null,
+      "store_id": "6483539426",
+      "observations": [
+        {
+          "region": "us",
+          "day": "2025-05-20",
+          "state": "listed",
+          "source": "https://apnews.com/article/5000d8fd9485bce14aab183ad7d6b225",
+          "note": "Возврат в американский App Store после удаления в 2020 году."
+        },
+        {
+          "region": "us",
+          "day": "2026-11-28",
+          "state": "listed",
+          "source": "https://apps.apple.com/us/app/fortnite/id6483539426",
+          "note": "Публичная карточка доступна при проверке; загрузка и запуск не проверены."
+        }
+      ],
+      "authorization": "unverified",
+      "versions": [],
+      "tests": []
+    },
+    {
+      "key": "vk",
+      "name": "ВКонтакте",
+      "category": "social",
+      "bundle_id": null,
+      "store_id": null,
+      "observations": [
+        {
+          "region": "ru",
+          "day": "2026-06-25",
+          "state": "removed",
+          "source": "https://www.forbes.ru/tekhnologii/563673-iz-rossijskogo-appstore-propali-prilozenia-gruppy-vk-odnoklassniki-i-dzen",
+          "note": "Сообщение о недоступности в российском App Store на указанную дату."
+        }
+      ],
+      "authorization": "unverified",
+      "versions": [],
+      "tests": []
+    },
+    {
+      "key": "vk-messenger",
+      "name": "VK Мессенджер",
+      "category": "social",
+      "bundle_id": null,
+      "store_id": null,
+      "observations": [
+        {
+          "region": "ru",
+          "day": "2026-06-25",
+          "state": "removed",
+          "source": "https://www.forbes.ru/tekhnologii/563673-iz-rossijskogo-appstore-propali-prilozenia-gruppy-vk-odnoklassniki-i-dzen",
+          "note": "Сообщение о недоступности в российском App Store на указанную дату."
+        }
+      ],
+      "authorization": "unverified",
+      "versions": [],
+      "tests": []
+    },
+    {
+      "key": "vk-video",
+      "name": "VK Видео",
+      "category": "media",
+      "bundle_id": null,
+      "store_id": null,
+      "observations": [
+        {
+          "region": "ru",
+          "day": "2026-06-25",
+          "state": "removed",
+          "source": "https://www.forbes.ru/tekhnologii/563673-iz-rossijskogo-appstore-propali-prilozenia-gruppy-vk-odnoklassniki-i-dzen",
+          "note": "Сообщение о недоступности в российском App Store на указанную дату."
+        }
+      ],
+      "authorization": "unverified",
+      "versions": [],
+      "tests": []
+    },
+    {
+      "key": "vk-music",
+      "name": "VK Музыка",
+      "category": "media",
+      "bundle_id": null,
+      "store_id": null,
+      "observations": [
+        {
+          "region": "ru",
+          "day": "2026-06-25",
+          "state": "removed",
+          "source": "https://www.forbes.ru/tekhnologii/563673-iz-rossijskogo-appstore-propali-prilozenia-gruppy-vk-odnoklassniki-i-dzen",
+          "note": "Сообщение о недоступности в российском App Store на указанную дату."
+        }
+      ],
+      "authorization": "unverified",
+      "versions": [],
+      "tests": []
+    },
+    {
+      "key": "ok",
+      "name": "Одноклассники",
+      "category": "social",
+      "bundle_id": null,
+      "store_id": null,
+      "observations": [
+        {
+          "region": "ru",
+          "day": "2026-06-25",
+          "state": "removed",
+          "source": "https://www.forbes.ru/tekhnologii/563673-iz-rossijskogo-appstore-propali-prilozenia-gruppy-vk-odnoklassniki-i-dzen",
+          "note": "Сообщение о недоступности в российском App Store на указанную дату."
+        }
+      ],
+      "authorization": "unverified",
+      "versions": [],
+      "tests": []
+    },
+    {
+      "key": "dzen",
+      "name": "Дзен",
+      "category": "media",
+      "bundle_id": null,
+      "store_id": null,
+      "observations": [
+        {
+          "region": "ru",
+          "day": "2026-06-25",
+          "state": "removed",
+          "source": "https://www.forbes.ru/tekhnologii/563673-iz-rossijskogo-appstore-propali-prilozenia-gruppy-vk-odnoklassniki-i-dzen",
+          "note": "Сообщение о недоступности в российском App Store на указанную дату."
+        }
+      ],
+      "authorization": "unverified",
+      "versions": [],
+      "tests": []
+    },
+    {
+      "key": "mail-ru",
+      "name": "Почта Mail.ru",
+      "category": "utilities",
+      "bundle_id": null,
+      "store_id": null,
+      "observations": [
+        {
+          "region": "ru",
+          "day": "2026-06-25",
+          "state": "removed",
+          "source": "https://www.forbes.ru/tekhnologii/563673-iz-rossijskogo-appstore-propali-prilozenia-gruppy-vk-odnoklassniki-i-dzen",
+          "note": "Сообщение о недоступности в российском App Store на указанную дату."
+        }
+      ],
+      "authorization": "unverified",
+      "versions": [],
+      "tests": []
+    }
+  ]
+}

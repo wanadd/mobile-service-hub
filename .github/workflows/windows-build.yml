@@ -1,0 +1,59 @@
+name: Windows x64 RC
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'msh/**'
+      - 'tests/**'
+      - 'catalog/**'
+      - 'deploy/windows/**'
+      - '.github/workflows/windows-build.yml'
+permissions:
+  contents: read
+concurrency:
+  group: windows-x64-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  build:
+    runs-on: windows-2025
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.12'
+          architecture: x64
+      - name: Ensure Inno Setup 6 is available
+        shell: pwsh
+        run: |
+          $compiler = Join-Path ${env:ProgramFiles(x86)} 'Inno Setup 6/ISCC.exe'
+          if (!(Test-Path $compiler)) {
+            choco install innosetup --yes --no-progress
+            if ($LASTEXITCODE -ne 0 -or !(Test-Path $compiler)) { throw 'Inno Setup unavailable' }
+          }
+      - name: Build and test native Windows installer
+        shell: pwsh
+        env:
+          PIP_DISABLE_PIP_VERSION_CHECK: '1'
+          PIP_DEFAULT_TIMEOUT: '60'
+        run: ./deploy/windows/build.ps1 -Installer
+      - name: Record installer checksums
+        shell: pwsh
+        run: |
+          Get-ChildItem dist/installer/*.exe | ForEach-Object {
+            $hash = (Get-FileHash $_.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
+            "$hash  $($_.Name)" | Add-Content -Encoding ascii dist/installer/SHA256SUMS.txt
+          }
+      - name: Private RC artifact (unsigned, not production accepted)
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: MobileServiceHub-Windows-x64-RC
+          path: |
+            dist/installer/*.exe
+            dist/installer/SHA256SUMS.txt
+            build/windows/acceptance/*.json
+          if-no-files-found: error
+          retention-days: 7

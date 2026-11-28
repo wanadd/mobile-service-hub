@@ -1,0 +1,9 @@
+**
+!msh/
+!msh/**
+!deploy/
+!deploy/staging/
+!deploy/staging/Dockerfile
+!deploy/staging/requirements.txt
+**/__pycache__/
+**/*.pyc

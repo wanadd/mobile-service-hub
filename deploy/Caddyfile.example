@@ -1,0 +1,16 @@
+# REVIEW REQUIRED: substitute real domain and verify TLS before enabling.
+# Never expose the administrator port. Admin access via protected SSH tunnel.
+service.example.com {
+    request_body {
+        max_size 8KB
+    }
+    @station {
+        path /v2/overview /v2/history /v2/start /v2/evidence /v2/lookup /v2/packages/catalog /v2/packages/download /v2/packages/manifest /v2/packages/observe /v2/staff/login /v2/staff/logout /v2/staff/heartbeat /v2/staff/activity/start /v2/staff/activity/finish
+    }
+    handle @station {
+        reverse_proxy 127.0.0.1:8770
+    }
+    handle {
+        respond "Not found" 404
+    }
+}

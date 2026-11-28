@@ -1,0 +1,4 @@
+# Optional local staging maintenance; NOT installed.
+# This stops API/admin/proxy briefly. Use only a maintenance window.
+# Set actual absolute directories and a protected, separate backup volume.
+# 15 3 * * * cd /absolute/mobile-service-hub && MSH_STAGING_SECRETS=/protected/staging/secrets /usr/bin/python3 scripts/staging-backup.py msh-stage-lab /protected/backups --confirmed-maintenance
