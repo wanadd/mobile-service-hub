@@ -6,6 +6,7 @@ import json
 import os
 import re
 import shutil
+import tempfile
 from pathlib import Path
 from .apk_intake import SOURCES,intake,inspect,private_dir,regular
 from .station_config import config_dir,atomic_text
@@ -75,18 +76,37 @@ def import_batch(manifest,root,*,confirmed=False,workers=4,verifier=inspect):
         name,pkg,digest=(row[k] for k in ("file","package","sha256"))
         if not isinstance(name,str) or not re.fullmatch(r"[A-Za-z0-9_.-]{1,180}\.apk",name) or not isinstance(pkg,str) or not PACKAGE.fullmatch(pkg) or not isinstance(digest,str) or not re.fullmatch(r"[a-f0-9]{64}",digest) or name in seen:raise AndroidError("Invalid or duplicate APK descriptor")
         seen.add(name);rows.append((name,pkg,digest))
+    return _import_rows(manifest.parent,rows,root,workers=workers,verifier=verifier)
+
+def import_folder(directory,root,*,confirmed=False,workers=4,verifier=inspect):
+    """One explicit directory, no recursive traversal, no expected publisher claim."""
+    if confirmed is not True or type(workers) is not int or not 1<=workers<=4:raise AndroidError("Explicit local batch confirmation required")
+    directory=Path(directory).absolute()
+    if directory.is_symlink() or not directory.is_dir() or directory.resolve()!=directory:raise AndroidError("Unsafe intake source folder")
+    rows=[]
+    for p in directory.iterdir():
+        if p.suffix.casefold()!=".apk":continue
+        if p.is_symlink() or not p.is_file():raise AndroidError("Unsafe APK in source folder")
+        if not re.fullmatch(r"[A-Za-z0-9_. -]{1,180}\.apk",p.name,re.IGNORECASE):raise AndroidError("Unsupported APK filename")
+        rows.append((p.name,None,None))
+        if len(rows)>MAX_BATCH:raise AndroidError("Batch exceeds 500 APKs")
+    if not rows:raise AndroidError("No APK files found")
+    rows.sort(key=lambda row:row[0].casefold())
+    return _import_rows(directory,rows,root,workers=workers,verifier=verifier)
+
+def _import_rows(directory,rows,root,*,workers,verifier):
     root=private_dir(Path(root).absolute());folder=private_dir(root/"local")
+    if directory==folder or directory.is_relative_to(root):raise AndroidError("Choose a source outside intake archive")
     total=0
     for name,_,_ in rows:
-        p=manifest.parent/name
+        p=directory/name
         if p.is_file() and not p.is_symlink():total+=min(p.stat().st_size,MAX_FILE)
     if total>MAX_TOTAL or shutil.disk_usage(root).free<total+64*1024**2:raise AndroidError("Batch storage budget exceeded")
     def one(row):
         name,pkg,digest=row
         try:
-            p=manifest.parent/name;regular(p)
+            p=directory/name;regular(p)
             if not 0<p.stat().st_size<=MAX_FILE:raise AndroidError("Invalid APK size")
-            import tempfile
             with tempfile.TemporaryDirectory(prefix=".intake-",dir=folder) as tmp:
                 staged=Path(tmp)/"package.apk"
                 count=0
@@ -95,9 +115,11 @@ def import_batch(manifest,root,*,confirmed=False,workers=4,verifier=inspect):
                         count+=len(chunk)
                         if count>MAX_FILE:raise AndroidError("APK exceeds intake limit")
                         out.write(chunk)
-                if not 0<staged.stat().st_size<=MAX_FILE or file_hash(staged)!=digest:raise AndroidError("APK hash mismatch")
+                actual=file_hash(staged)
+                if not 0<staged.stat().st_size<=MAX_FILE or (digest is not None and actual!=digest):raise AndroidError("APK hash mismatch")
                 r=verifier(staged,pkg)
-                if r["package"]!=pkg or r["sha256"]!=digest or type(r["version_code"]) is not int or r["version_code"]<=0:raise AndroidError("APK metadata mismatch")
+                if not PACKAGE.fullmatch(r["package"]) or len(r["package"])>200 or (pkg is not None and r["package"]!=pkg) or r["sha256"]!=actual or type(r["version_code"]) is not int or not 0<r["version_code"]<=2**63-1:raise AndroidError("APK metadata mismatch")
+                pkg=r["package"];digest=actual
                 dest=folder/f"{pkg}-{r['version_code']}-{digest}.apk"
                 try:os.link(staged,dest)
                 except FileExistsError:
@@ -111,11 +133,11 @@ def import_batch(manifest,root,*,confirmed=False,workers=4,verifier=inspect):
     return {"schema":1,"requested":len(rows),"verified":sum(r["status"]=="imported_verified" for r in results),"results":results}
 
 def main():
-    p=argparse.ArgumentParser();p.add_argument("sources",nargs="*");p.add_argument("--all",action="store_true");p.add_argument("--manifest",type=Path);p.add_argument("--confirmed",action="store_true");p.add_argument("--refresh",action="store_true");p.add_argument("--workers",type=int,default=4);a=p.parse_args()
+    p=argparse.ArgumentParser();p.add_argument("sources",nargs="*");p.add_argument("--all",action="store_true");mode=p.add_mutually_exclusive_group();mode.add_argument("--manifest",type=Path);mode.add_argument("--folder",type=Path);p.add_argument("--confirmed",action="store_true");p.add_argument("--refresh",action="store_true");p.add_argument("--workers",type=int,default=4);a=p.parse_args()
     root=config_dir()/"apk-intake"
-    if a.manifest:
+    if a.manifest or a.folder:
         if a.all or a.sources or a.refresh:p.error("Select one mode")
-        result=import_batch(a.manifest,root,confirmed=a.confirmed,workers=a.workers)
+        result=(import_batch(a.manifest,root,confirmed=a.confirmed,workers=a.workers) if a.manifest else import_folder(a.folder,root,confirmed=a.confirmed,workers=a.workers))
     else:result=run_batch(tuple(SOURCES) if a.all else a.sources,root,confirmed=a.confirmed,workers=a.workers,refresh=a.refresh)
     print(json.dumps(result,ensure_ascii=False,indent=2))
     return int(result["verified"]!=result["requested"])

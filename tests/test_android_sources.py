@@ -31,3 +31,21 @@ class AndroidSourceTests(unittest.TestCase):
         w.open_store.click()
         self.assertEqual(opener.call_args.args[0].toString(),BASE+"org.telegram.messenger.web")
         w.close()
+    def test_folder_import_dialog(self):
+        from PySide6.QtWidgets import QApplication
+        from msh.android_source_dialog import AndroidSourcesDialog
+        from unittest.mock import patch
+        from pathlib import Path
+        app=QApplication.instance() or QApplication([])
+        importer=Mock(return_value={"verified":12,"requested":13})
+        w=AndroidSourcesDialog(importer=importer)
+        with patch("msh.station_config.config_dir",return_value=Path("unused-test-root")):
+            w.start_import("selected-test-folder")
+            self.assertFalse(w.import_button.isEnabled())
+            w.pending.result(timeout=5)
+            w.poll_import()
+        importer.assert_called_once_with("selected-test-folder",Path("unused-test-root")/"apk-intake",confirmed=True)
+        self.assertTrue(w.import_button.isEnabled())
+        self.assertIn("12 из 13",w.import_status.text())
+        self.assertIsNone(w.pending)
+        w.close()

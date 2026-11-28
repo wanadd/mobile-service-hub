@@ -6,6 +6,7 @@ from html.parser import HTMLParser
 import json
 from pathlib import Path
 import re
+import time
 import urllib.request
 from urllib.parse import urlsplit
 import sys
@@ -55,9 +56,16 @@ def fetch(category):
     except (OSError,ValueError):return category,[]
 
 def main():
-    p=argparse.ArgumentParser();p.add_argument("--confirmed",action="store_true");p.add_argument("--output",type=Path,default=Path("catalog/rustore_sources.json"));a=p.parse_args()
+    p=argparse.ArgumentParser();p.add_argument("--confirmed",action="store_true");p.add_argument("--output",type=Path,default=Path("catalog/rustore_sources.json"));p.add_argument("--pages",type=int,default=1);a=p.parse_args()
     if not a.confirmed:p.error("explicit public metadata refresh confirmation required")
-    with ThreadPoolExecutor(max_workers=4) as pool:results=list(pool.map(fetch,CATEGORIES))
+    if not 1<=a.pages<=5:p.error("bounded refresh: 1–5 pages per category")
+    # Public pagination only, with bounded concurrency and a short pause between waves.
+    results=[]
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        for page in range(1,a.pages+1):
+            paths=[c if page==1 else c+"/page-"+str(page) for c in CATEGORIES]
+            results.extend(pool.map(fetch,paths))
+            if page<a.pages:time.sleep(2)
     rows={};coverage={}
     if a.output.is_file():
         from msh.android_sources import load_snapshot
@@ -65,7 +73,8 @@ def main():
             rows[source.package]={"package":source.package,"name":source.name,"category":source.category}
     for category,items in results:
         coverage[category]=len(items)
-        for item in items:rows[item["package"]]=item
+        for item in items:
+            if len(rows)<5000 or item["package"] in rows:rows[item["package"]]=item
     print(json.dumps({"pages":coverage,"unique":len(rows)},ensure_ascii=False))
     if not any(coverage.values()) or len(rows)<100:raise SystemExit("Insufficient metadata; previous snapshot retained")
     atomic_text(a.output,json.dumps({"schema":1,"source":BASE,"categories":coverage,"apps":list(rows.values())},ensure_ascii=False,indent=2))

@@ -64,14 +64,15 @@ def private_dir(path):
 def regular(path):
     if path.is_symlink() or not path.is_file():raise AndroidError("Unsafe intake file")
 
-def inspect(path,package,runner=execute):
+def inspect(path,package=None,runner=execute):
     digest=file_hash(path)
     certs=runner(["apksigner","verify","--verbose","--print-certs",str(path)],timeout=120)
     signers=sorted(set(re.findall(r"certificate SHA-256 digest:\s*([a-fA-F0-9]{64})",certs)))
     if not signers or len(signers)>16:raise AndroidError("APK signer not confirmed")
     def field(key):return runner(["apkanalyzer","manifest",key,str(path)],timeout=60)
     app=field("application-id");code=field("version-code");name=field("version-name");sdk=field("min-sdk")
-    if app!=package or not code.isdecimal() or not sdk.isdecimal() or not 0<int(code)<=2**63-1 or not 1<=int(sdk)<=1000 or not name or len(name)>200 or any(ord(c)<32 for c in name):
+    from .android import PACKAGE
+    if not PACKAGE.fullmatch(app) or (package is not None and app!=package) or not code.isdecimal() or not sdk.isdecimal() or not 0<int(code)<=2**63-1 or not 1<=int(sdk)<=1000 or not name or len(name)>200 or any(ord(c)<32 for c in name):
         raise AndroidError("Unexpected APK metadata")
     if file_hash(path)!=digest:raise AndroidError("APK changed during verification")
     return {"package":app,"version_code":int(code),"version_name":name,"min_sdk":int(sdk),"sha256":digest,"bytes":path.stat().st_size,
@@ -79,6 +80,13 @@ def inspect(path,package,runner=execute):
 
 def intake(source,root,*,confirmed=False,fetch=request,inspector=inspect,progress=None):
     if confirmed is not True or source not in SOURCES:raise AndroidError("Explicit official intake confirmation required")
+    address,package=SOURCES[source]
+    return receive(source,root,address,package,fetch=fetch,inspector=inspector,progress=progress)
+
+def receive(source,root,address,package,*,fetch,inspector=inspect,progress=None,version_code=None):
+    """Internal common range engine; callers must restrict and validate source URLs."""
+    from .android import PACKAGE
+    if not re.fullmatch(r"[A-Za-z0-9_.-]{1,200}",source) or source in (".","..") or not PACKAGE.fullmatch(package):raise AndroidError("Invalid source descriptor")
     root=private_dir(Path(root).absolute())
     folder=private_dir(root/source)
     lock=folder/"download.lock"
@@ -86,7 +94,7 @@ def intake(source,root,*,confirmed=False,fetch=request,inspector=inspect,progres
     try:
         meta=metadata(source,fetch)
         # Each ETag/size has a separate resumable file. Never append across releases.
-        ident=hashlib.sha256(json.dumps(meta,sort_keys=True).encode()).hexdigest()
+        ident=hashlib.sha256(json.dumps({"address":address,**meta},sort_keys=True).encode()).hexdigest()
         part=folder/(ident+".partial")
         if not part.exists():
             fd=os.open(part,os.O_WRONLY|os.O_CREAT|os.O_EXCL,0o600);os.close(fd)
@@ -111,10 +119,11 @@ def intake(source,root,*,confirmed=False,fetch=request,inspector=inspect,progres
                     f.truncate(offset);raise
             offset+=n
             if progress:progress(offset,meta["size"])
-        receipt=inspector(part,SOURCES[source][1])
+        receipt=inspector(part,package)
+        if receipt["package"]!=package or (version_code is not None and receipt["version_code"]!=version_code):raise AndroidError("APK package or version mismatch")
         if receipt["bytes"]!=meta["size"] or not re.fullmatch(r"[a-f0-9]{64}",receipt["sha256"]) or receipt["sha256"]!=file_hash(part):
             raise AndroidError("APK verification mismatch")
-        receipt.update(source=SOURCES[source][0],etag=meta["etag"],approved=False,publisher_pin_verified=False,redistribution_authorized=False)
+        receipt.update(source=address,etag=meta["etag"],approved=False,publisher_pin_verified=False,redistribution_authorized=False)
         dest=folder/(str(receipt["version_code"])+"-"+receipt["sha256"]+".apk")
         if dest.exists():
             regular(dest)

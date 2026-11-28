@@ -39,7 +39,7 @@ jobs:
         env:
           PIP_DISABLE_PIP_VERSION_CHECK: '1'
           PIP_DEFAULT_TIMEOUT: '60'
-        run: ./deploy/windows/build.ps1 -Installer
+        run: ./deploy/windows/build.ps1 -Installer -InstallerSmoke
       - name: Record installer checksums
         shell: pwsh
         run: |
