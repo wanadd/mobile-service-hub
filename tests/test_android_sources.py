@@ -5,17 +5,17 @@ from msh.android import PACKAGE
 
 class AndroidSourceTests(unittest.TestCase):
     def test_catalog(self):
-        self.assertEqual(len(SOURCES),15)
+        self.assertGreaterEqual(len(SOURCES),100)
         self.assertEqual(len({s.package for s in SOURCES}),len(SOURCES))
         for s in SOURCES:
             self.assertRegex(s.package,PACKAGE)
             self.assertEqual(s.url,BASE+s.package)
             self.assertFalse(hasattr(s,"apk"))
     def test_search(self):
-        self.assertEqual(search("сБер")[0].package,"ru.sberbankmobile")
-        self.assertEqual(len(search(category="Финансы")),4)
+        self.assertIn("ru.sberbankmobile",{s.package for s in search("сБер")})
+        self.assertGreaterEqual(len(search(category="Финансы")),4)
         self.assertEqual(search("not an app"),())
-        self.assertEqual(search("org.telegram")[0].publisher_page,"https://telegram.org/android")
+        self.assertEqual(search("org.telegram.messenger.web")[0].publisher_page,"https://telegram.org/android")
     def test_source_dialog(self):
         from PySide6.QtWidgets import QApplication
         from msh.android_source_dialog import AndroidSourcesDialog
@@ -23,7 +23,7 @@ class AndroidSourceTests(unittest.TestCase):
         opener=Mock()
         w=AndroidSourcesDialog(opener=opener)
         self.assertFalse(w.open_store.isEnabled())
-        w.query.setText("Telegram")
+        w.query.setText("org.telegram.messenger.web")
         self.assertEqual(w.items.count(),1)
         w.items.setCurrentRow(0)
         w.open_publisher.click()

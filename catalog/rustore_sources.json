@@ -1,0 +1,658 @@
+{
+  "schema": 1,
+  "source": "https://www.rustore.ru/catalog/",
+  "categories": {
+    "all": 36,
+    "finance": 36,
+    "state": 36,
+    "tools": 36,
+    "transport": 0,
+    "purchases": 0,
+    "social": 0,
+    "entertainment": 0,
+    "adsandservices": 0,
+    "business": 0,
+    "health": 0,
+    "travelling": 0,
+    "education": 0,
+    "books": 0,
+    "lifestyle": 0,
+    "sport": 0,
+    "news": 0,
+    "parenting": 0,
+    "pets": 0,
+    "foodanddrink": 0
+  },
+  "apps": [
+    {
+      "package": "ru.oneme.app",
+      "name": "МАКС: общение, звонки, сервисы",
+      "category": "Общение"
+    },
+    {
+      "package": "com.vk.vkvideo",
+      "name": "VK Видео: кино, сериалы, ТВ, мультфильмы и клипы",
+      "category": "Развлечения"
+    },
+    {
+      "package": "com.vkontakte.android",
+      "name": "ВКонтакте: чаты, видео, музыка",
+      "category": "Общение"
+    },
+    {
+      "package": "com.avito.android",
+      "name": "Авито – путешествия, работа, услуги, авто",
+      "category": "Объявления и услуги"
+    },
+    {
+      "package": "ru.sberbankmobile",
+      "name": "СберБанк Онлайн",
+      "category": "Финансы"
+    },
+    {
+      "package": "ru.alfabank.mobile.android",
+      "name": "Альфа-Банк",
+      "category": "Финансы"
+    },
+    {
+      "package": "ru.vtb24.mobilebanking.android",
+      "name": "ВТБ Онлайн",
+      "category": "Финансы·Бизнес-сервисы"
+    },
+    {
+      "package": "com.idamob.tinkoff.android",
+      "name": "Т-Банк: карты, вклады, кредиты",
+      "category": "Финансы"
+    },
+    {
+      "package": "ru.ozon.fintech.finance",
+      "name": "Ozon Банк: выгодные покупки",
+      "category": "Финансы"
+    },
+    {
+      "package": "ru.ozon.app.android",
+      "name": "OZON: товары, одежда, билеты",
+      "category": "Покупки"
+    },
+    {
+      "package": "ru.ok.android",
+      "name": "Одноклассники: социальная сеть",
+      "category": "Общение"
+    },
+    {
+      "package": "ru.tander.magnit",
+      "name": "Магнит: акции и доставка",
+      "category": "Еда и напитки"
+    },
+    {
+      "package": "ru.rostel",
+      "name": "Госуслуги",
+      "category": "Государственные"
+    },
+    {
+      "package": "com.wildberries.ru",
+      "name": "WILDBERRIES",
+      "category": "Покупки"
+    },
+    {
+      "package": "org.telegram.messenger.web",
+      "name": "Telegram",
+      "category": "Общение"
+    },
+    {
+      "package": "ru.rutube.app",
+      "name": "RUTUBE: видео, шоу, трансляции",
+      "category": "Развлечения"
+    },
+    {
+      "package": "ru.nspk.mirpay",
+      "name": "Mir Pay",
+      "category": "Финансы"
+    },
+    {
+      "package": "com.zhiliaoapp.musically",
+      "name": "TikTok",
+      "category": "Общение·Развлечения"
+    },
+    {
+      "package": "com.yandex.browser",
+      "name": "Яндекс Браузер с Алисой AI",
+      "category": "Полезные инструменты"
+    },
+    {
+      "package": "ru.pyaterochka.app.browser",
+      "name": "Пятёрочка: доставка продуктов",
+      "category": "Еда и напитки"
+    },
+    {
+      "package": "ru.mail.mailapp",
+      "name": "Mail: Почта, Облако, Календарь",
+      "category": "Полезные инструменты"
+    },
+    {
+      "package": "com.icemobile.lenta.prod",
+      "name": "ЛЕНТА – доставка продуктов",
+      "category": "Еда и напитки"
+    },
+    {
+      "package": "ru.fns.lkfl",
+      "name": "Налоги ФЛ",
+      "category": "Финансы"
+    },
+    {
+      "package": "com.sdkit.search.app",
+      "name": "ГигаЧат",
+      "category": "Полезные инструменты·Развлечения"
+    },
+    {
+      "package": "ru.mail.cloud",
+      "name": "Облако Mail: Хранилище фото",
+      "category": "Полезные инструменты"
+    },
+    {
+      "package": "ru.megafon.mlk",
+      "name": "МегаФон",
+      "category": "Полезные инструменты"
+    },
+    {
+      "package": "drug.vokrug",
+      "name": "ДругВокруг: Знакомства и чат",
+      "category": "Общение"
+    },
+    {
+      "package": "ru.yandex.taxi",
+      "name": "Яндекс Go: Такси, Еда, Маркет, Самокаты, Доставка",
+      "category": "Транспорт и навигация·Путешествия"
+    },
+    {
+      "package": "com.vk.love",
+      "name": "VK Знакомства",
+      "category": "Общение"
+    },
+    {
+      "package": "com.lenovo.anyshare.gps",
+      "name": "SHAREit:Передача,обмен файлами",
+      "category": "Полезные инструменты"
+    },
+    {
+      "package": "com.uma.musicvk",
+      "name": "VK Музыка: аудиокниги, песни, подкасты",
+      "category": "Развлечения"
+    },
+    {
+      "package": "com.yandex.searchapp",
+      "name": "Яндекс — с Алисой AI",
+      "category": "Полезные инструменты"
+    },
+    {
+      "package": "ru.mts.mymts",
+      "name": "Мой МТС",
+      "category": "Полезные инструменты"
+    },
+    {
+      "package": "com.yandex.bank",
+      "name": "Яндекс Пэй: QR, NFC и Сплит",
+      "category": "Финансы"
+    },
+    {
+      "package": "com.gpn.azs",
+      "name": "АЗС «Газпромнефть»",
+      "category": "Транспорт и навигация"
+    },
+    {
+      "package": "ru.yandex.music",
+      "name": "Яндекс Музыка, книги, подкасты",
+      "category": "Развлечения"
+    },
+    {
+      "package": "com.moex.finuslugi",
+      "name": "Финуслуги. Вклады, займы, инвестиции, кредиты",
+      "category": "Финансы"
+    },
+    {
+      "package": "ru.sovcomcard.halva.v1",
+      "name": "Халва – Совкомбанк",
+      "category": "Финансы"
+    },
+    {
+      "package": "logo.com.mbanking",
+      "name": "ПСБ",
+      "category": "Финансы"
+    },
+    {
+      "package": "ru.sberbank.sberkids",
+      "name": "СберKids",
+      "category": "Финансы·Образование"
+    },
+    {
+      "package": "com.gnivts.selfemployed",
+      "name": "Мой налог",
+      "category": "Государственные·Финансы"
+    },
+    {
+      "package": "ru.gazprombank.android.mobilebank.app",
+      "name": "Газпромбанк",
+      "category": "Финансы"
+    },
+    {
+      "package": "ru.lewis.dbo",
+      "name": "МТС Деньги",
+      "category": "Финансы"
+    },
+    {
+      "package": "ru.wildberries.bank",
+      "name": "WB Банк",
+      "category": "Финансы"
+    },
+    {
+      "package": "ru.sberbank.investor",
+      "name": "СберИнвестиции",
+      "category": "Финансы"
+    },
+    {
+      "package": "ru.otpbank.mobile",
+      "name": "ОТП Банк Онлайн",
+      "category": "Финансы"
+    },
+    {
+      "package": "by.bpssberbank.sbol",
+      "name": "СберБанк Онлайн Беларусь",
+      "category": "Финансы"
+    },
+    {
+      "package": "ru.sberbank_sbbol",
+      "name": "СберБизнес",
+      "category": "Финансы·Бизнес-сервисы"
+    },
+    {
+      "package": "ru.yoo.money",
+      "name": "ЮMoney: кошелёк, карты, кэшбэк",
+      "category": "Финансы"
+    },
+    {
+      "package": "ru.rshb.dbo",
+      "name": "Мобильный банк, Россельхозбанк",
+      "category": "Финансы"
+    },
+    {
+      "package": "ru.bankuralsib.mb.android",
+      "name": "Уралсиб Онлайн",
+      "category": "Финансы"
+    },
+    {
+      "package": "ru.gibdd_pay.app",
+      "name": "Штрафы ГИБДД",
+      "category": "Транспорт и навигация·Финансы"
+    },
+    {
+      "package": "ru.adengi",
+      "name": "Альфа-Деньги: Займы Онлайн",
+      "category": "Финансы"
+    },
+    {
+      "package": "ru.modulmoney.app",
+      "name": "Займы онлайн",
+      "category": "Финансы"
+    },
+    {
+      "package": "ru.finance.rocket",
+      "name": "Займы онлайн — ФинРакета",
+      "category": "Финансы"
+    },
+    {
+      "package": "ru.tinkoff.investing",
+      "name": "Т-Банк Инвестиции",
+      "category": "Финансы"
+    },
+    {
+      "package": "ru.banki.banki",
+      "name": "Банки.ру: кредиты, займы онлайн",
+      "category": "Финансы"
+    },
+    {
+      "package": "ru.nspk.sbpay",
+      "name": "СБПэй",
+      "category": "Финансы"
+    },
+    {
+      "package": "com.needmoney.app",
+      "name": "Займы онлайн – Надо Денег",
+      "category": "Финансы"
+    },
+    {
+      "package": "ru.alfastrah.app",
+      "name": "АльфаСтрахование Мобайл",
+      "category": "Финансы"
+    },
+    {
+      "package": "ru.alfadirect.app",
+      "name": "Альфа-Инвестиции",
+      "category": "Финансы"
+    },
+    {
+      "package": "com.beriberu.money.credit",
+      "name": "Бери Беру: Займ на карту, микрозаймы онлайн",
+      "category": "Финансы"
+    },
+    {
+      "package": "ru.ingos.ingomobile",
+      "name": "Ингосстрах IngoMobile",
+      "category": "Объявления и услуги·Финансы"
+    },
+    {
+      "package": "ru.bober.finance",
+      "name": "Микрозайм",
+      "category": "Финансы"
+    },
+    {
+      "package": "ru.gosuslugi.goskey",
+      "name": "Госключ",
+      "category": "Государственные"
+    },
+    {
+      "package": "ru.mos.amina.app",
+      "name": "Амина",
+      "category": "Государственные"
+    },
+    {
+      "package": "ru.sigma.gisgkh",
+      "name": "Госуслуги Дом",
+      "category": "Государственные"
+    },
+    {
+      "package": "ru.gosuslugi.auto",
+      "name": "Госуслуги Авто",
+      "category": "Государственные"
+    },
+    {
+      "package": "ru.gosuslugi.culture",
+      "name": "Госуслуги Культура",
+      "category": "Государственные·Развлечения"
+    },
+    {
+      "package": "ru.mos.app",
+      "name": "Моя Москва — приложение mos.ru",
+      "category": "Государственные"
+    },
+    {
+      "package": "ru.rtlabs.mobile.ebs.gosuslugi.android",
+      "name": "Госуслуги Биометрия",
+      "category": "Государственные"
+    },
+    {
+      "package": "ru.gosuslugi.pos",
+      "name": "Госуслуги Решаем вместе",
+      "category": "Государственные"
+    },
+    {
+      "package": "ru.gnivc.lkip",
+      "name": "Личный кабинет предпринимателя",
+      "category": "Государственные"
+    },
+    {
+      "package": "ru.mos.cms.erzapp",
+      "name": "ЕРЗ. Мои задания",
+      "category": "Государственные"
+    },
+    {
+      "package": "io.citizens.security",
+      "name": "МЧС России",
+      "category": "Государственные"
+    },
+    {
+      "package": "ru.altarix.mos.pgu",
+      "name": "Госуслуги Москвы",
+      "category": "Государственные·Полезные инструменты"
+    },
+    {
+      "package": "ru.trudvsem.mobile",
+      "name": "Работа в России",
+      "category": "Государственные·Объявления и услуги"
+    },
+    {
+      "package": "ru.mosreg.uslugi.mobile.beta",
+      "name": "Добродел",
+      "category": "Государственные"
+    },
+    {
+      "package": "ru.mos.ed",
+      "name": "Электронный дом Москва",
+      "category": "Государственные"
+    },
+    {
+      "package": "ru.sitesoft.fssp",
+      "name": "ФССП",
+      "category": "Государственные"
+    },
+    {
+      "package": "ru.fanid",
+      "name": "Госуслуги Карта болельщика",
+      "category": "Государственные"
+    },
+    {
+      "package": "team.rtds.checkcontrol",
+      "name": "МП. Инспектор",
+      "category": "Государственные"
+    },
+    {
+      "package": "ru.csarm.sreda",
+      "name": "Среда",
+      "category": "Общение·Государственные"
+    },
+    {
+      "package": "ru.netvoxlab.mydocapp",
+      "name": "Мои документы",
+      "category": "Государственные"
+    },
+    {
+      "package": "ru.fsrar.anti_counterfeit_b2b",
+      "name": "АТК",
+      "category": "Полезные инструменты·Государственные"
+    },
+    {
+      "package": "ru.rosreestr.mobile",
+      "name": "Росреестр",
+      "category": "Государственные"
+    },
+    {
+      "package": "com.uip.gosuslugi2",
+      "name": "Услуги РТ",
+      "category": "Государственные"
+    },
+    {
+      "package": "ru.fns.billchecker.mobile.android",
+      "name": "Проверка чеков ФНС России",
+      "category": "Государственные·Бизнес-сервисы"
+    },
+    {
+      "package": "ru.mos.ourcity",
+      "name": "Наш город",
+      "category": "Государственные·Новости и события"
+    },
+    {
+      "package": "info.emias.spb",
+      "name": "ЕМИАС.ПЕТЕРБУРГ",
+      "category": "Государственные·Здоровье"
+    },
+    {
+      "package": "ru.mvd",
+      "name": "МВД России",
+      "category": "Государственные"
+    },
+    {
+      "package": "ru.mos.polls",
+      "name": "Активный Гражданин",
+      "category": "Государственные"
+    },
+    {
+      "package": "ru.finassist",
+      "name": "ЦБ онлайн",
+      "category": "Государственные·Финансы"
+    },
+    {
+      "package": "ru.fns.mysign",
+      "name": "Моя подпись",
+      "category": "Государственные"
+    },
+    {
+      "package": "ru.gosuslugi.migrant",
+      "name": "ruID",
+      "category": "Государственные"
+    },
+    {
+      "package": "com.hintsolutions.donor",
+      "name": "Служба Крови",
+      "category": "Государственные"
+    },
+    {
+      "package": "ru.integrics.kirovschool",
+      "name": "Образование Кировской области",
+      "category": "Государственные·Образование"
+    },
+    {
+      "package": "ru.rusatom.sakhalin.citizen",
+      "name": "Острова.65",
+      "category": "Государственные·Новости и события"
+    },
+    {
+      "package": "com.porridge.tranquility",
+      "name": "VPS Ключ доступа",
+      "category": "Полезные инструменты"
+    },
+    {
+      "package": "ru.tele2.mytele2",
+      "name": "t2. Новый уровень",
+      "category": "Полезные инструменты"
+    },
+    {
+      "package": "com.yandex.aliceapp",
+      "name": "Алиса AI: Нейросеть Яндекса",
+      "category": "Полезные инструменты"
+    },
+    {
+      "package": "ru.reytex.networktest",
+      "name": "NetPulse — Быстрый анализатор WiFi и VPS",
+      "category": "Полезные инструменты"
+    },
+    {
+      "package": "ru.beeline.services",
+      "name": "билайн",
+      "category": "Полезные инструменты"
+    },
+    {
+      "package": "ru.yota.android",
+      "name": "Yota: мобильная связь",
+      "category": "Полезные инструменты"
+    },
+    {
+      "package": "ru.sber.telecom",
+      "name": "СберМобайл",
+      "category": "Полезные инструменты"
+    },
+    {
+      "package": "com.lemon.lvoverseas",
+      "name": "CapCut",
+      "category": "Полезные инструменты"
+    },
+    {
+      "package": "ru.yandex.mail",
+      "name": "Яндекс Почта: умная электронная почта, облако",
+      "category": "Полезные инструменты"
+    },
+    {
+      "package": "com.deepseek.chat",
+      "name": "DeepSeek: Бесплатный ИИ-ассистент на русском",
+      "category": "Полезные инструменты"
+    },
+    {
+      "package": "com.yandex.iot",
+      "name": "Дом с Алисой",
+      "category": "Полезные инструменты"
+    },
+    {
+      "package": "ru.yandex.weatherplugin",
+      "name": "Яндекс Погода — Карта осадков",
+      "category": "Полезные инструменты"
+    },
+    {
+      "package": "app.source.getcontact",
+      "name": "Getcontact",
+      "category": "Полезные инструменты"
+    },
+    {
+      "package": "com.dartit.RTcabinet",
+      "name": "Мой Ростелеком",
+      "category": "Полезные инструменты"
+    },
+    {
+      "package": "ru.yandex.searchplugin",
+      "name": "Яндекс Старт",
+      "category": "Полезные инструменты"
+    },
+    {
+      "package": "ru.yandex.disk",
+      "name": "Яндекс Диск — облако для фото",
+      "category": "Полезные инструменты"
+    },
+    {
+      "package": "ru.abrr.gas",
+      "name": "Мой ГАЗ",
+      "category": "Полезные инструменты"
+    },
+    {
+      "package": "ru.tinkoff.mvno",
+      "name": "Т-Банк Мобайл: сотовая связь и esim",
+      "category": "Полезные инструменты"
+    },
+    {
+      "package": "ru.bayanstudio.testnetwork",
+      "name": "Velora – Безопасный анализ WiFi и VPS",
+      "category": "Полезные инструменты"
+    },
+    {
+      "package": "com.example.tiktokdownloader",
+      "name": "Скачать ТикТок видео из Тик Ток (TikTok)",
+      "category": "Полезные инструменты·Развлечения"
+    },
+    {
+      "package": "ru.mail.search.electroscope",
+      "name": "Маруся — голосовой помощник",
+      "category": "Полезные инструменты"
+    },
+    {
+      "package": "com.yandex.browser.lite",
+      "name": "Яндекс Браузер Лайт",
+      "category": "Полезные инструменты"
+    },
+    {
+      "package": "com.example.tt_dowloader",
+      "name": "ТикТок Скачать видео и музыку из TikTok (Тик Ток)",
+      "category": "Полезные инструменты·Развлечения"
+    },
+    {
+      "package": "com.epicroyaleappsgallery.alldocumentreaderpdf",
+      "name": "Документы Читатель : PDF Word Excel Офис и Сканер",
+      "category": "Полезные инструменты"
+    },
+    {
+      "package": "ru.yandex.translate",
+      "name": "Яндекс Переводчик",
+      "category": "Полезные инструменты"
+    },
+    {
+      "package": "com.mira.corp.radar",
+      "name": "Радар Дронов БПЛА — Карта + Оповещения",
+      "category": "Полезные инструменты·Новости и события"
+    },
+    {
+      "package": "ru.webinar.mobile",
+      "name": "МТС Линк",
+      "category": "Полезные инструменты"
+    },
+    {
+      "package": "com.mm.rk",
+      "name": "Миранда (МирТелеком)",
+      "category": "Полезные инструменты"
+    }
+  ]
+}

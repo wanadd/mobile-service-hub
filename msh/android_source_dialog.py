@@ -11,7 +11,7 @@ class AndroidSourcesDialog(QDialog):
         self.setWindowTitle("Android — официальные источники")
         self.resize(560,520)
         box=QVBoxLayout(self)
-        info=QLabel("Карточки RuStore ("+REVIEWED+"). Это ссылки на магазин, не проверенные APK. Установка через официальный клиент или импорт разрешённого файла администратором. Списание средств не производится.")
+        info=QLabel(f"Карточки RuStore: {len(SOURCES)} ({REVIEWED}). Это ссылки на магазин, не проверенные APK. Установка через официальный клиент или импорт разрешённого файла администратором. Списание средств не производится.")
         info.setWordWrap(True);info.setTextFormat(Qt.TextFormat.PlainText);box.addWidget(info)
         self.query=QLineEdit();self.query.setPlaceholderText("Название, пакет или категория");box.addWidget(self.query)
         self.category=QComboBox();self.category.addItem("Все категории","")

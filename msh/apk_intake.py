@@ -15,6 +15,7 @@ from .station_config import config_dir, atomic_text
 SOURCES={
     "rustore":("https://static.rustore.ru/release/RuStore.apk","ru.vk.store"),
     "telegram":("https://telegram.org/dl/android/apk","org.telegram.messenger.web"),
+    "fdroid":("https://f-droid.org/F-Droid.apk","org.fdroid.fdroid"),
 }
 LIMIT=256*1024**2
 CHUNK=4*1024**2
@@ -25,6 +26,7 @@ def allowed(source,url):
     if p.scheme!="https" or p.username is not None or p.password is not None or p.fragment or p.port not in (None,443):
         return False
     if source=="rustore":return p.hostname=="static.rustore.ru" and p.path=="/release/RuStore.apk" and not p.query
+    if source=="fdroid":return p.hostname=="f-droid.org" and p.path=="/F-Droid.apk" and not p.query
     return source=="telegram" and ((p.hostname=="telegram.org" and p.path=="/dl/android/apk" and not p.query)
         or (bool(re.fullmatch(r"cdn[0-9]{1,3}\.telesco\.pe",p.hostname or "")) and p.path=="/file/Telegram.apk"))
 
