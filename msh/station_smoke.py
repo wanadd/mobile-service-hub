@@ -16,11 +16,13 @@ def run(report):
     from .app_catalog import load_catalog,CATALOG_PATH
     from .ios_install import load_packages
     from .release import VERSION
+    from .popular_catalog import load as load_popular
     app=QApplication.instance() or QApplication(["msh-smoke"])
     result={"version":VERSION,"platform":sys.platform,"architecture":platform.machine(),"frozen":bool(getattr(sys,"frozen",False)),
             "qt":False,"seller_provisioning":False,"dpapi":"not_applicable","ios_apps":len(load_ios()),
             "android_apps":len(load_catalog(CATALOG_PATH)),"ios_packages":len(load_packages()),"hardware_tested":False}
     with tempfile.TemporaryDirectory(prefix="msh-station-smoke-") as tmp:
+        result["public_store_cards"]=len(load_popular())
         root=Path(tmp)
         root.chmod(0o700)
         token="synthetic-station-"+("a"*48)

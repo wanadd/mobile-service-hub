@@ -25,9 +25,10 @@ Invoke-Checked $Py @("-m","unittest","discover","-s","tests","-p","test_android_
 Invoke-Checked $Py @("-m","unittest","discover","-s","tests","-p","test_apk_intake.py","-v")
 Invoke-Checked $Py @("-m","unittest","discover","-s","tests","-p","test_apk_batch.py","-v")
 Invoke-Checked $Py @("-m","unittest","discover","-s","tests","-p","test_fdroid_batch.py","-v")
+Invoke-Checked $Py @("-m","unittest","discover","-s","tests","-p","test_popular_catalog.py","-v")
 $Version = (& $Py -c "from msh.release import VERSION; print(VERSION)").Trim()
 if ($LASTEXITCODE -ne 0 -or $Version -notmatch '^\d+\.\d+\.\d+$') { throw "Version not found" }
-$Common = @("-m","PyInstaller","--noconfirm","--clean","--onedir","--paths",$Root,"--name","MobileServiceHub","--workpath","build/windows","--specpath","build/windows","--add-data","$Root/catalog/android.json:catalog","--add-data","$Root/catalog/ios.json:catalog","--add-data","$Root/catalog/ios_packages.json:catalog","--add-data","$Root/catalog/rustore_sources.json:catalog")
+$Common = @("-m","PyInstaller","--noconfirm","--clean","--onedir","--paths",$Root,"--name","MobileServiceHub","--workpath","build/windows","--specpath","build/windows","--add-data","$Root/catalog/android.json:catalog","--add-data","$Root/catalog/ios.json:catalog","--add-data","$Root/catalog/ios_packages.json:catalog","--add-data","$Root/catalog/rustore_sources.json:catalog","--add-data","$Root/catalog/popular.json:catalog")
 $Entry = "$Root/deploy/windows/entry.py"
 # Separate console and windowed distributions: do not overwrite the tested console build.
 Invoke-Checked $Py ($Common + @("--distpath","dist/windows-console",$Entry))

@@ -29,6 +29,8 @@ class AndroidSourcesDialog(QDialog):
         self.open_store=QPushButton("Открыть карточку в RuStore");box.addWidget(self.open_store)
         self.open_publisher=QPushButton("Открыть сайт разработчика");box.addWidget(self.open_publisher)
         self.store_apk=QPushButton("Официальная загрузка RuStore");box.addWidget(self.store_apk)
+        self.popular_button=QPushButton("Популярные приложения — бесплатные и платные");box.addWidget(self.popular_button)
+        self.popular_button.clicked.connect(self.open_popular)
         self.import_button=QPushButton("Проверить папку APK — до 500 файлов");box.addWidget(self.import_button)
         self.import_status=QLabel();self.import_status.setWordWrap(True);self.import_status.setTextFormat(Qt.TextFormat.PlainText);box.addWidget(self.import_status)
         self.detail=QLabel();self.detail.setWordWrap(True);self.detail.setTextFormat(Qt.TextFormat.PlainText);box.addWidget(self.detail)
@@ -56,6 +58,10 @@ class AndroidSourcesDialog(QDialog):
         s=self.rows[i]
         url=s.publisher_page if publisher else s.url
         if url:self.opener(QUrl(url))
+    def open_popular(self):
+        if self.pending is not None:return
+        from .popular_dialog import PopularDialog
+        PopularDialog(self).exec()
     def choose_folder(self):
         if self.pending is not None:return
         directory=QFileDialog.getExistingDirectory(self,"Выберите папку с разрешёнными APK")

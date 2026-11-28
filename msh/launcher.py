@@ -53,6 +53,8 @@ class Setup(QDialog):
         self.tools=label("");box.addWidget(self.tools)
         self.refresh=QPushButton("Проверить системные инструменты");box.addWidget(self.refresh)
         self.refresh.clicked.connect(self.refresh_tools)
+        self.popular_button=QPushButton("Каталог популярных приложений Android и iPhone")
+        box.addWidget(self.popular_button);self.popular_button.clicked.connect(self.open_popular)
         self.usb_button=QPushButton("Диагностика USB и драйверов Windows")
         box.addWidget(self.usb_button);self.usb_button.clicked.connect(self.check_usb)
         self.usb_button.setVisible(sys.platform=="win32")
@@ -136,6 +138,10 @@ class Setup(QDialog):
         self.url.setEnabled(not value and self.mode.currentData()=="commercial")
         self.token.setEnabled(not value and self.mode.currentData()=="commercial")
         self.code.setEnabled(not value and self.mode.currentData()=="commercial")
+    def open_popular(self):
+        if self.pending:return
+        from .popular_dialog import PopularDialog
+        PopularDialog(self).exec()
     def check_usb(self):
         if self.pending or sys.platform!="win32":return
         self.busy(True);self.usb_status.setText("Проверяем USB-интерфейсы и состояние драйверов…")
