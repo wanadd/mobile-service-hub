@@ -47,8 +47,8 @@ class PopularDialog(QDialog):
         self.chart_category=QComboBox()
         for name in RUSTORE_CATEGORIES:self.chart_category.addItem(name,name)
         charts.addWidget(self.chart_category)
-        for mode,name in (("free","RuStore: бесплатные"),("paid","RuStore: платные")):
-            button=QPushButton(name);button.clicked.connect(lambda checked=False,m=mode:self.opener(QUrl(rustore_chart(self.chart_category.currentData(),m))));charts.addWidget(button)
+        for slot,name in ((self.open_free_chart,"RuStore: бесплатные"),(self.open_paid_chart,"RuStore: платные")):
+            button=QPushButton(name);button.clicked.connect(slot);charts.addWidget(button)
         box.addLayout(charts)
         self.query.textChanged.connect(self.render)
         for field in (self.store,self.category,self.price):field.currentIndexChanged.connect(self.render)
@@ -77,6 +77,9 @@ class PopularDialog(QDialog):
         i=self.items.currentRow()
         if 0<=i<len(self.rows):self.opener(QUrl(self.rows[i].url))
 
+    def open_free_chart(self):self.opener(QUrl(rustore_chart(self.chart_category.currentData(),"free")))
+    def open_paid_chart(self):self.opener(QUrl(rustore_chart(self.chart_category.currentData(),"paid")))
+
     def start_archive(self):
         if self.pending is not None:return
         self.index=None;self.local_only.setChecked(False);self.local_only.setEnabled(False)
@@ -99,6 +102,10 @@ class PopularDialog(QDialog):
 
     def reject(self):
         if self.pending is None:super().reject()
+
+    def done(self,result):
+        if self.pending is not None:return
+        self.timer.stop();super().done(result)
 
     def closeEvent(self,event):
         if self.pending is not None:event.ignore()

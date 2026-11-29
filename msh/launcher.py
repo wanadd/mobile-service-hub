@@ -171,7 +171,9 @@ class Setup(QDialog):
     def open_popular(self):
         if self.pending:return
         from .popular_dialog import PopularDialog
-        PopularDialog(self).exec()
+        dialog=PopularDialog(self)
+        try:dialog.exec()
+        finally:dialog.deleteLater()
     def check_usb(self):
         if self.pending or sys.platform!="win32":return
         self.busy(True);self.usb_status.setText("Проверяем USB-интерфейсы и состояние драйверов…")

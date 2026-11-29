@@ -6,6 +6,22 @@ from unittest.mock import Mock
 from msh.popular_catalog import App,load,search,rustore_chart,archive_index,archive_versions
 
 class PopularTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        from PySide6.QtWidgets import QApplication
+        cls.app=QApplication.instance() or QApplication([])
+
+    def own_dialog(self,w):
+        from shiboken6 import delete,isValid
+        def cleanup():
+            if not isValid(w):return
+            if w.pending is not None:
+                try:w.pending.result(timeout=5)
+                except Exception:pass
+                w.poll_archive()
+            w.close();delete(w)
+        self.addCleanup(cleanup)
+        return w
     def test_snapshot_coverage(self):
         apps=load()
         self.assertGreaterEqual(len(apps),2000)
@@ -33,7 +49,7 @@ class PopularTests(unittest.TestCase):
         app=QApplication.instance() or QApplication([])
         opener=Mock()
         rows=(App("apple","123","Test Pro","Игры","paid","99","RUB"),App("google","a.example","Test","Игры","unknown"))
-        w=PopularDialog(apps=rows,opener=opener)
+        w=self.own_dialog(PopularDialog(apps=rows,opener=opener))
         w.price.setCurrentIndex(w.price.findData("paid"))
         self.assertEqual(w.items.count(),1)
         w.items.setCurrentRow(0)
@@ -65,7 +81,7 @@ class PopularTests(unittest.TestCase):
         rows=(App("fdroid","org.example","Example","Tools","free"),App("google","org.other","Other","Tools","free"))
         report={"requested":2,"verified":1,"results":[{"status":"hash_verified","package":"org.example","version_code":7},{"status":"not_verified"}]}
         scanner=Mock(side_effect=[report,OSError("private")])
-        w=PopularDialog(apps=rows,scanner=scanner)
+        w=self.own_dialog(PopularDialog(apps=rows,scanner=scanner))
         self.assertFalse(w.local_only.isEnabled())
         w.start_archive();w.pending.result(timeout=2);w.poll_archive()
         w.local_only.setChecked(True);self.assertEqual(w.items.count(),1)

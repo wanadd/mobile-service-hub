@@ -14,6 +14,11 @@ from msh.client import Client
 
 
 class StationProvisioningTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        from PySide6.QtWidgets import QApplication
+        cls.app=QApplication.instance() or QApplication([])
+
     def setUp(self):
         tmp=tempfile.TemporaryDirectory();self.addCleanup(tmp.cleanup);self.root=Path(tmp.name)
         self.a=Admin(self.root/"db.sqlite3");self.org=self.a.org("Network","internal");self.station=self.a.station(self.org,"Shop","Seller","PC")
@@ -49,7 +54,16 @@ class StationProvisioningTests(unittest.TestCase):
         from msh.launcher import Setup
         app=QApplication.instance() or QApplication([])
         root=self.root/"client";root.mkdir(mode=0o700)
-        w=Setup(root,enable_updates=False);self.addCleanup(w.close)
+        from shiboken6 import delete,isValid
+        w=Setup(root,enable_updates=False)
+        def cleanup():
+            if isValid(w):
+                if w.pending:
+                    try:w.pending[1].result(timeout=10)
+                    except Exception:pass
+                    w.poll()
+                w.close();delete(w)
+        self.addCleanup(cleanup)
         def finish():
             w.pending[1].result(timeout=10);w.poll()
         w.url.setText(self.url);w.token.setText("a"*40);w.provision_station();finish()

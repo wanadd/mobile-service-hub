@@ -19,6 +19,7 @@ if ($Wheelhouse) {
 Invoke-Checked $Py $PipArgs
 Invoke-Checked $Py @("-m","pip","check")
 $env:QT_QPA_PLATFORM = "offscreen"
+$env:PYTHONFAULTHANDLER = "1"
 Invoke-Checked $Py @("-m","unittest","discover","-s","tests","-p","test_distribution.py","-v")
 Invoke-Checked $Py @("-m","unittest","discover","-s","tests","-p","test_windows_client.py","-v")
 Invoke-Checked $Py @("-m","unittest","discover","-s","tests","-p","test_android_sources.py","-v")
