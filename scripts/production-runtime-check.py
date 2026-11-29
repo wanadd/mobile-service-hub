@@ -1,0 +1,175 @@
+"""Disposable TLS PostgreSQL integration test; synthetic data only."""
+import datetime as dt
+import json
+import os
+from pathlib import Path
+import re
+import secrets
+import socket
+import subprocess
+import tempfile
+
+import psycopg
+from psycopg import sql
+from cryptography import x509
+from cryptography.hazmat.primitives import hashes,serialization
+from cryptography.hazmat.primitives.asymmetric import rsa
+from cryptography.x509.oid import NameOID
+from msh.admin import Admin
+from msh.core import Denied,SERVICES
+from msh.postgres_rehearsal import structure
+from msh.production_runtime import ProductionCandidate,DB,ROLE,API_ROLE,SCHEMA,TABLES,API_COLUMNS,privileges
+from msh.staging import APPEND_ONLY,READ_ONLY
+
+
+def certificate(root):
+    key=rsa.generate_private_key(public_exponent=65537,key_size=2048)
+    name=x509.Name([x509.NameAttribute(NameOID.COMMON_NAME,"localhost")])
+    now=dt.datetime.now(dt.timezone.utc)
+    cert=(x509.CertificateBuilder().subject_name(name).issuer_name(name).public_key(key.public_key()).serial_number(x509.random_serial_number())
+          .not_valid_before(now-dt.timedelta(minutes=5)).not_valid_after(now+dt.timedelta(days=1))
+          .add_extension(x509.SubjectAlternativeName([x509.DNSName("localhost")]),critical=False)
+          .add_extension(x509.BasicConstraints(ca=True,path_length=0),critical=True).sign(key,hashes.SHA256()))
+    (root/"server.key").write_bytes(key.private_bytes(serialization.Encoding.PEM,serialization.PrivateFormat.TraditionalOpenSSL,serialization.NoEncryption()))
+    (root/"server.key").chmod(0o600);(root/"server.crt").write_bytes(cert.public_bytes(serialization.Encoding.PEM))
+
+
+def run(args):
+    subprocess.run(args,check=True,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL,timeout=60,env={**os.environ,"LC_ALL":"C","LANG":"C"})
+
+
+def main():
+    os.umask(0o077)
+    with tempfile.TemporaryDirectory(prefix="msh-tls-",dir="/tmp") as tmp:
+        root=Path(tmp).resolve();data=root/"db";sock=root/"socket";sock.mkdir();state=root/"state";state.mkdir()
+        certificate(root)
+        with socket.socket() as s:s.bind(("127.0.0.1",0));port=s.getsockname()[1]
+        run(["initdb","-D",str(data),"--auth-local=trust","--auth-host=scram-sha-256","--no-locale","--encoding=UTF8"])
+        with (data/"postgresql.conf").open("a") as f:
+            f.write(f"\nlisten_addresses='127.0.0.1'\nport={port}\nunix_socket_directories='{sock}'\nssl=on\nssl_cert_file='{root/'server.crt'}'\nssl_key_file='{root/'server.key'}'\nshared_buffers='16MB'\nmax_connections=10\n")
+        password=secrets.token_urlsafe(48);secret=root/"password";secret.write_text(password);secret.chmod(0o600)
+        api_password=secrets.token_urlsafe(48);api_secret=root/"api-password";api_secret.write_text(api_password);api_secret.chmod(0o600)
+        doc=dict(schema=1,db_host="localhost",db_port=port,db_ca=str(root/"server.crt"),password_file=str(secret),state_dir=str(state),api_origin="https://api.example.test",admin_origin="https://admin.example.test")
+        try:
+            try:run(["pg_ctl","-D",str(data),"-l",str(root/"pg.log"),"-w","start"])
+            except subprocess.CalledProcessError:
+                # Only synthetic instance startup diagnostics, no credentials.
+                if (root/"pg.log").exists():print((root/"pg.log").read_text()[-2000:])
+                raise
+            with psycopg.connect(host=str(sock),port=port,dbname="postgres",autocommit=True) as owner:
+                owner.execute(sql.SQL("CREATE DATABASE {} ").format(sql.Identifier(DB)))
+                owner.execute(sql.SQL("CREATE ROLE {} LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS PASSWORD {}").format(sql.Identifier(ROLE),sql.Literal(password)))
+                owner.execute(sql.SQL("CREATE ROLE {} LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS PASSWORD {}").format(sql.Identifier(API_ROLE),sql.Literal(api_password)))
+            template=Admin(root/"template.sqlite3")
+            with template.tx() as db:ddl=structure(db)
+            with psycopg.connect(host=str(sock),port=port,dbname=DB,autocommit=True) as owner:
+                owner.execute(sql.SQL("REVOKE ALL ON DATABASE {} FROM PUBLIC").format(sql.Identifier(DB)))
+                owner.execute(sql.SQL("GRANT CONNECT ON DATABASE {} TO {}").format(sql.Identifier(DB),sql.Identifier(ROLE)))
+                owner.execute("REVOKE CREATE ON SCHEMA public FROM PUBLIC")
+                owner.execute(sql.SQL("CREATE SCHEMA {}").format(sql.Identifier(SCHEMA)))
+                owner.execute(sql.SQL("SET search_path TO {},pg_catalog").format(sql.Identifier(SCHEMA)))
+                for name,statement in ddl:
+                    statement=re.sub(r"\bINTEGER\b","BIGINT",statement)
+                    if name=="staff_attempt":statement=statement.replace("window BIGINT",'"window" BIGINT')
+                    if name in ("ledger","admin_audit"):statement=statement.replace("id BIGINT PRIMARY KEY","id BIGINT GENERATED BY DEFAULT AS IDENTITY PRIMARY KEY",1)
+                    owner.execute(statement)
+                owner.execute("CREATE TABLE msh_schema_version(id BIGINT PRIMARY KEY CHECK(id=1),version BIGINT NOT NULL)")
+                owner.execute("INSERT INTO msh_schema_version VALUES(1,1)")
+                owner.execute("CREATE TABLE msh_telemetry(run TEXT NOT NULL,endpoint TEXT NOT NULL,status BIGINT NOT NULL,count BIGINT NOT NULL,at TEXT NOT NULL,PRIMARY KEY(run,endpoint,status))")
+                owner.execute("INSERT INTO admin_mode VALUES(1,0)")
+                with owner.cursor() as c:c.executemany("INSERT INTO service(id,name,price,units) VALUES(%s,%s,%s,%s)",SERVICES)
+                owner.execute(sql.SQL("GRANT USAGE ON SCHEMA {} TO {}").format(sql.Identifier(SCHEMA),sql.Identifier(ROLE)))
+                owner.execute(sql.SQL("GRANT SELECT,INSERT,UPDATE,DELETE ON ALL TABLES IN SCHEMA {} TO {}").format(sql.Identifier(SCHEMA),sql.Identifier(ROLE)))
+                for name in APPEND_ONLY:owner.execute(sql.SQL("REVOKE UPDATE,DELETE ON {} FROM {}").format(sql.Identifier(name),sql.Identifier(ROLE)))
+                for name in READ_ONLY:owner.execute(sql.SQL("REVOKE INSERT,UPDATE,DELETE ON {} FROM {}").format(sql.Identifier(name),sql.Identifier(ROLE)))
+                owner.execute(sql.SQL("GRANT USAGE,SELECT ON ALL SEQUENCES IN SCHEMA {} TO {}").format(sql.Identifier(SCHEMA),sql.Identifier(ROLE)))
+                owner.execute(sql.SQL("GRANT CONNECT ON DATABASE {} TO {}").format(sql.Identifier(DB),sql.Identifier(API_ROLE)))
+                owner.execute(sql.SQL("GRANT USAGE ON SCHEMA {} TO {}").format(sql.Identifier(SCHEMA),sql.Identifier(API_ROLE)))
+                for name in sorted(TABLES):
+                    grants=[g for g,yes in zip(("SELECT","INSERT","UPDATE","DELETE"),privileges(API_ROLE,name)) if yes]
+                    if grants:owner.execute(sql.SQL("GRANT {} ON {} TO {}").format(sql.SQL(",").join(map(sql.SQL,grants)),sql.Identifier(name),sql.Identifier(API_ROLE)))
+                for name,cols in API_COLUMNS.items():
+                    owner.execute(sql.SQL("GRANT UPDATE ({}) ON {} TO {}").format(sql.SQL(",").join(map(sql.Identifier,sorted(cols))),sql.Identifier(name),sql.Identifier(API_ROLE)))
+                owner.execute(sql.SQL("GRANT USAGE,SELECT ON SEQUENCE ledger_id_seq TO {}").format(sql.Identifier(API_ROLE)))
+                core=ProductionCandidate(doc,confirmed=True)
+                try:
+                    assert core.readiness()
+                    core.create_user("synthetic-owner","Synthetic password 123!","owner")
+                    token=core.login("synthetic-owner","Synthetic password 123!")
+                    assert core.dashboard(token)["actor"]["role"]=="owner"
+                    with core.tx() as db:assert db.execute("SELECT count(*) AS n FROM service").fetchone()["n"]==len(SERVICES)
+                    org=core.org("Synthetic store","wallet");station=core.station(org,"Shop","Seller","PC");core.topup(org,"wallet",100000,"synthetic")
+                    csrf=core.dashboard(token)["actor"]["csrf"]
+                    code=core.mutate(token,csrf,"issue_seller_code",{"id":station["employee"],"confirmed":True})["seller_code"]
+                    core.catalog_app("org.example.runtime","Synthetic app","android","synthetic")
+                finally:core.close()
+                api_doc=dict(doc,password_file=str(api_secret));api=ProductionCandidate(api_doc,confirmed=True,kind="api")
+                try:
+                    from msh.production_routes import station_handler,management_handler
+                    from msh.production_service import create_server
+                    from threading import Thread
+                    from http.client import HTTPConnection
+                    import uuid
+                    server=create_server(api,"api",port=0);thread=Thread(target=server.serve_forever,daemon=True);thread.start()
+                    def req(path,body=None,token=None,host="api.example.test"):
+                        c=HTTPConnection("127.0.0.1",server.server_port,timeout=15)
+                        try:
+                            headers={"Host":host,"Content-Type":"application/json"}
+                            if token:headers["Authorization"]="Bearer "+token
+                            c.request("POST" if body is not None else "GET",path,json.dumps(body) if body is not None else None,headers)
+                            r=c.getresponse();return r.status,json.loads(r.read())
+                        finally:c.close()
+                    try:
+                        assert req("/health/metrics")[0]==404
+                        assert req("/v2/overview",host="admin.example.test")[0]==403
+                        assert req("/v2/staff/login")[0]==404
+                        status,s=req("/v2/staff/login",{"code":code},station["token"]);assert status==200
+                        token=s["session"]
+                        assert req("/v2/overview",token=token)[0]==200
+                        assert req("/v2/packages/catalog",token=token)[0]==200
+                        status,op=req("/v2/start",dict(request=uuid.uuid4().hex,service="app.install",platform="android",method="apk_verified",expected_count=1,quote={"plan":"wallet","price":14900,"units":1},app="org.example.runtime"),token);assert status==200,(status,op)
+                        assert req("/v2/evidence",dict(op=op["id"],evidence={"kind":"apk","outcome":"failed","expected":1,"verified_count":0}),token)[0]==200
+                        assert req("/v2/staff/logout",{},token)[0]==200
+                        assert req("/v2/overview",token=token)[0]==403
+                    finally:server.shutdown();server.server_close();thread.join(5)
+                    # Reopen the same loopback service with the same restricted DB role.
+                    server=create_server(api,"api",port=0);thread=Thread(target=server.serve_forever,daemon=True);thread.start()
+                    try:assert req("/v2/station/check",token=station["token"])[0]==200
+                    finally:server.shutdown();server.server_close();thread.join(5)
+                    for statement in ("SELECT * FROM admin_user","SELECT * FROM admin_session","SELECT * FROM admin_audit","UPDATE distribution_grant SET active=0","UPDATE org SET plan='internal'","UPDATE service SET price=0","UPDATE ledger SET delta=0"):
+                        try:
+                            with api.tx() as db:db.execute(statement)
+                        except psycopg.errors.InsufficientPrivilege:pass
+                        else:raise AssertionError("API privileged SQL unexpectedly allowed")
+                    try:management_handler(api)
+                    except Denied:pass
+                    else:raise AssertionError("API role admitted to admin handler")
+                finally:api.close()
+                if "--proxy" in __import__("sys").argv:
+                    from proxy_lab import run_proxy_lab
+                    admin=ProductionCandidate(doc,confirmed=True);api=ProductionCandidate(api_doc,confirmed=True,kind="api")
+                    try:proxy_report=run_proxy_lab(root,admin,api)
+                    finally:api.close();admin.close()
+                else:proxy_report=None
+                def reject(changed,exc):
+                    try:bad=ProductionCandidate(changed,confirmed=True)
+                    except exc:return
+                    bad.close();raise AssertionError("Unsafe connection accepted")
+                reject(dict(doc,db_host="127.0.0.1"),psycopg.OperationalError)
+                owner.execute(sql.SQL("GRANT UPDATE ON ledger TO {}").format(sql.Identifier(ROLE)))
+                reject(doc,Denied)
+                owner.execute(sql.SQL("REVOKE UPDATE ON ledger FROM {}").format(sql.Identifier(ROLE)))
+                owner.execute(sql.SQL("GRANT UPDATE(delta) ON ledger TO {}").format(sql.Identifier(ROLE)))
+                reject(doc,Denied)
+                owner.execute(sql.SQL("REVOKE UPDATE(delta) ON ledger FROM {}").format(sql.Identifier(ROLE)))
+                core=ProductionCandidate(doc,confirmed=True);core.close()
+                owner.execute(sql.SQL("GRANT SELECT(digest) ON admin_user TO {}").format(sql.Identifier(API_ROLE)))
+                try:bad=ProductionCandidate(api_doc,confirmed=True,kind="api")
+                except Denied:pass
+                else:bad.close();raise AssertionError("API column escalation accepted")
+            print(json.dumps(dict(tls_verify_full=True,wrong_hostname_denied=True,table_privilege_denied=True,column_privilege_denied=True,synthetic_admin_dashboard=True,separate_api_role=True,station_http=True,api_privileged_sql_denied=True,api_column_escalation_denied=True,route_boundary=True,loopback_service_reopened=True,production_deployed=False,synthetic_only=True,proxy=proxy_report),indent=2))
+        finally:
+            if (data/"postmaster.pid").exists():run(["pg_ctl","-D",str(data),"-m","fast","-w","stop"])
+
+
+if __name__=="__main__":main()

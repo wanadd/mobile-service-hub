@@ -3,7 +3,7 @@ import tempfile
 import unittest
 from pathlib import Path
 from unittest.mock import Mock
-from msh.popular_catalog import App,load,search,rustore_chart
+from msh.popular_catalog import App,load,search,rustore_chart,archive_index,archive_versions
 
 class PopularTests(unittest.TestCase):
     def test_snapshot_coverage(self):
@@ -39,4 +39,40 @@ class PopularTests(unittest.TestCase):
         w.items.setCurrentRow(0)
         w.open_button.click()
         self.assertEqual(opener.call_args.args[0].toString(),"https://apps.apple.com/ru/app/id123")
+        w.close()
+
+    def test_fdroid_registry_coverage(self):
+        from msh.fdroid_batch import PACKAGES
+        rows=search(load(),store="fdroid",pricing="free")
+        self.assertEqual({a.app_id for a in rows},set(PACKAGES))
+        self.assertEqual(len(rows),len(PACKAGES))
+        self.assertTrue(all(a.rank==0 and a.url=="https://f-droid.org/packages/"+a.app_id+"/" for a in rows))
+
+    def test_archive_match_is_android_exact_and_verified(self):
+        index=archive_index({"results":[{"status":"hash_verified","package":"org.example","version_code":2},
+            {"status":"signature_reverified","package":"org.example","version_code":1},
+            {"status":"hash_verified","package":"org.example","version_code":2},
+            {"status":"not_verified","package":"org.other","version_code":3}]})
+        self.assertEqual(archive_versions(App("google","org.example","Test","Tools","free"),index),(2,1))
+        self.assertEqual(archive_versions(App("apple","org.example","Test","Tools","free"),index),())
+        self.assertEqual(archive_versions(App("google","org.example.extra","Test","Tools","free"),index),())
+        self.assertNotIn("org.other",index)
+
+    def test_archive_dialog_scan_filter_and_failure(self):
+        from PySide6.QtWidgets import QApplication
+        from msh.popular_dialog import PopularDialog
+        app=QApplication.instance() or QApplication([])
+        rows=(App("fdroid","org.example","Example","Tools","free"),App("google","org.other","Other","Tools","free"))
+        report={"requested":2,"verified":1,"results":[{"status":"hash_verified","package":"org.example","version_code":7},{"status":"not_verified"}]}
+        scanner=Mock(side_effect=[report,OSError("private")])
+        w=PopularDialog(apps=rows,scanner=scanner)
+        self.assertFalse(w.local_only.isEnabled())
+        w.start_archive();w.pending.result(timeout=2);w.poll_archive()
+        w.local_only.setChecked(True);self.assertEqual(w.items.count(),1)
+        w.items.setCurrentRow(0);self.assertIn("versionCode: 7",w.detail.text())
+        self.assertIn("не подтверждены",w.detail.text())
+        w.start_archive()
+        with self.assertRaises(OSError):w.pending.result(timeout=2)
+        w.poll_archive();self.assertFalse(w.local_only.isEnabled())
+        self.assertEqual(w.items.count(),2);self.assertNotIn("private",w.archive_status.text())
         w.close()

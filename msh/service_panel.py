@@ -699,7 +699,7 @@ class ServicePanel(QWidget):
         repository=QWidget()
         box=QVBoxLayout(repository)
         box.addWidget(label("Центральный каталог версий","stepTitle"))
-        box.addWidget(label("Только разрешённые вашей организации версии. Загрузка не устанавливает приложение и не меняет локальные списки разрешений.","muted"))
+        box.addWidget(label("Только разрешённые вашей организации версии. Метка максимальной сборки Android не гарантирует совместимость. Загрузка не устанавливает приложение и не меняет локальные разрешения.","muted"))
         self.distribution_list=QListWidget()
         box.addWidget(self.distribution_list)
         self.distribution_list.itemSelectionChanged.connect(self.controls)
@@ -2165,8 +2165,11 @@ class ServicePanel(QWidget):
         self.set_busy(False)
         if action=="distribution_catalog":
             self.distribution_list.clear()
+            from .distribution_client import newest_android_ids
+            latest=newest_android_ids(result)
             for r in result:
-                item=QListWidgetItem(f'{r["name"]} · {r["platform"]} · {r["version"]} ({r["build"]})')
+                suffix=" · Макс. доступная сборка" if r["id"] in latest else ""
+                item=QListWidgetItem(f'{r["name"]} · {r["platform"]} · {r["version"]} ({r["build"]})'+suffix)
                 item.setData(Qt.ItemDataRole.UserRole,r)
                 self.distribution_list.addItem(item)
             self.distribution_detail.setText(f"Доступных версий: {len(result)}")

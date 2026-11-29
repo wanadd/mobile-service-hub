@@ -20,6 +20,8 @@ MAX_SIZE=MAX_ARCHIVE
 ID=re.compile(r"[a-f0-9]{32}")
 HASH=re.compile(r"[a-f0-9]{64}")
 STATES=("version_present","launch_reported_ok","launch_reported_failed")
+WITHDRAWN=-1
+WITHDRAW_REASONS=("integrity","signer","rights","compatibility","other")
 
 def schema(db):
     for sql in (
@@ -51,9 +53,15 @@ def inspect_ios(path,bundle,version,build,digest):
     if (r.hash_check,r.catalog_check,r.signature,r.profile_scope,r.version,r.build)!=("matches_reference","match","local_pass","development_or_adhoc",version,build):
         raise ValueError("IPA preliminary verification failed")
 
-def import_release(core,source,app,version,build,method,digest,provenance,*,confirmed=False,validator=None):
+def import_release(core,source,app,version,build,method,digest,provenance,*,confirmed=False,validator=None,android_review=None):
     if confirmed is not True or not isinstance(digest,str) or not HASH.fullmatch(digest):raise Denied("Reference hash and distribution authorization required")
     version=checked(version,100);build=checked(build,100);provenance=checked(provenance,500)
+    from . import apk_review
+    if provenance.startswith(apk_review.PREFIX):raise Denied("Reserved review provenance")
+    if android_review is not None:
+        if method!="apk":raise Denied("APK review applies only to Android")
+        android_review=apk_review.validate(android_review,app,version,build,digest)
+        provenance=checked(apk_review.provenance(android_review),500)
     with core.tx() as db:
         a=db.execute("SELECT platform,status FROM app WHERE id=?",(app,)).fetchone()
         if not a or a["status"]=="disabled":raise Denied("Approved catalog metadata required")
@@ -78,7 +86,8 @@ def import_release(core,source,app,version,build,method,digest,provenance,*,conf
                 h.update(chunk);out.write(chunk)
             out.flush();os.fsync(out.fileno())
         if count!=s.st_size or h.hexdigest()!=digest:raise ValueError("Archive hash mismatch")
-        if validator:validator(stage,platform,app,version,build,digest)
+        if android_review is not None:apk_review.verify_staged(stage,android_review)
+        elif validator:validator(stage,platform,app,version,build,digest)
         elif platform=="ios":inspect_ios(stage,app,version,build,digest)
         else:metadata(stage,platform,app,version,build,digest)
         stage.chmod(0o600)
@@ -157,6 +166,12 @@ def admin_rows(db,org):
     else:
         releases=[dict(r) for r in db.execute("SELECT r.*,a.name FROM distribution_release r JOIN app a ON a.id=r.app JOIN distribution_grant g ON g.release=r.id WHERE g.org=? AND g.active=1 ORDER BY r.created DESC LIMIT 500",(org,))]
         grants=[]
+    from .apk_review import summary
+    for release in releases:
+        evidence=summary(release.pop("source"))
+        release["review_status"]="operator_documented" if evidence else "legacy_or_unreviewed"
+        release["lifecycle"]={WITHDRAWN:"withdrawn",0:"inactive",1:"active"}.get(release["active"],"unknown")
+        if org is None and evidence:release["review_evidence"]=evidence
     sql="SELECT release,product,ios,status,count(*) reports FROM distribution_observation"+(" WHERE org=?" if org else "")+" GROUP BY release,product,ios,status ORDER BY reports DESC LIMIT 500"
     return {"releases":releases,"grants":grants,"observations":[dict(r) for r in db.execute(sql,(org,) if org else ())]}
 
@@ -165,10 +180,18 @@ def admin_change(db,action,data):
     if not isinstance(rid,str) or not ID.fullmatch(rid):raise ValueError("Invalid release")
     r=db.execute("SELECT * FROM distribution_release WHERE id=?",(rid,)).fetchone()
     if not r:raise ValueError("Unknown release")
+    if action=="release_withdraw":
+        if data.get("reason") not in WITHDRAW_REASONS:raise ValueError("Withdrawal reason required")
+        db.execute("UPDATE distribution_release SET active=? WHERE id=?",(WITHDRAWN,rid))
+        db.execute("UPDATE distribution_grant SET active=0 WHERE release=?",(rid,))
+        return None,rid
     active=data["active"]
     if type(active) is not int or active not in (0,1):raise ValueError("Invalid status")
     if action=="release_state":
+        if r["active"]==WITHDRAWN:raise Denied("Withdrawn release requires offline re-review")
         db.execute("UPDATE distribution_release SET active=? WHERE id=?",(active,rid));return None,rid
+    if action!="release_grant":raise ValueError("Unknown release action")
+    if active and r["active"]==WITHDRAWN:raise Denied("Withdrawn release cannot be granted")
     org=data["org"]
     o=db.execute("SELECT plan,active FROM org WHERE id=?",(org,)).fetchone()
     if not o or (active and (not o["active"] or r["platform"]=="ios" and o["plan"]!="internal")):raise Denied("Organization not eligible")

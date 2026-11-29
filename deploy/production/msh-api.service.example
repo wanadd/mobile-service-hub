@@ -1,0 +1,29 @@
+# Review template only. Do not enable until acceptance gate is cleared.
+[Unit]
+Description=Mobile Service Hub restricted PostgreSQL station API
+After=network-online.target
+Wants=network-online.target
+StartLimitIntervalSec=120
+StartLimitBurst=3
+
+[Service]
+Type=simple
+User=msh-api
+Group=msh-api
+WorkingDirectory=/opt/mobile-service-hub
+ExecStart=/opt/mobile-service-hub/.venv/bin/python -m msh.production_service api /etc/msh/api.json /etc/msh/api-acceptance.json --confirmed-start
+Restart=on-failure
+RestartSec=5
+TimeoutStopSec=45
+KillSignal=SIGTERM
+UMask=0077
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/var/lib/msh-api
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+LimitNOFILE=1024
+
+[Install]
+WantedBy=multi-user.target

@@ -15,6 +15,16 @@ PACKAGES=(
     "de.dennisguse.opentracks","eu.faircode.email","de.danoeh.antennapod",
     "org.fossify.calendar","org.fossify.contacts","org.fossify.filemanager",
     "org.fossify.gallery","net.sourceforge.opencamera","com.beemdevelopment.aegis",
+    "org.videolan.vlc","org.mozilla.fennec_fdroid","app.organicmaps",
+    "org.fossify.musicplayer","org.fossify.notes","org.fossify.clock",
+    "com.termux","org.schabi.newpipe","com.fsck.k9","org.tasks",
+    "org.localsend.localsend_app","org.fdroid.basic","org.wikipedia",
+    "org.fossify.phone","org.fossify.messages","org.fossify.voicerecorder",
+    "org.fossify.keyboard",
+    "com.github.libretube","com.aurora.store","org.fossify.paint","org.fossify.camera",
+    "com.github.ashutoshgngwr.noice","com.ichi2.anki","org.sufficientlysecure.keychain",
+    "com.artifex.mupdf.viewer.app","org.connectbot","org.jitsi.meet","im.vector.app",
+    "org.briarproject.briar.android",
 )
 class NoRedirect(urllib.request.HTTPRedirectHandler):
     def redirect_request(self,*args,**kwargs):raise AndroidError("Unexpected F-Droid redirect")
@@ -61,8 +71,10 @@ def batch(root,*,confirmed=False,packages=PACKAGES,workers=4,loader=one):
     return {"schema":1,"source":"F-Droid public per-app API (not signed index)","requested":len(rows),"verified":sum(r["status"]=="downloaded_verified" for r in rows),"results":rows}
 
 def main():
-    p=argparse.ArgumentParser();p.add_argument("--confirmed",action="store_true");a=p.parse_args()
-    result=batch(config_dir()/"apk-intake",confirmed=a.confirmed)
+    p=argparse.ArgumentParser();p.add_argument("--confirmed",action="store_true")
+    p.add_argument("--package",action="append",choices=PACKAGES,help="Select reviewed packages; repeat for a batch")
+    a=p.parse_args()
+    result=batch(config_dir()/"apk-intake",confirmed=a.confirmed,packages=a.package or PACKAGES)
     print(json.dumps(result,ensure_ascii=False,indent=2))
     return int(result["requested"]!=result["verified"])
 if __name__=="__main__":raise SystemExit(main())

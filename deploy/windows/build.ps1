@@ -26,6 +26,7 @@ Invoke-Checked $Py @("-m","unittest","discover","-s","tests","-p","test_apk_inta
 Invoke-Checked $Py @("-m","unittest","discover","-s","tests","-p","test_apk_batch.py","-v")
 Invoke-Checked $Py @("-m","unittest","discover","-s","tests","-p","test_fdroid_batch.py","-v")
 Invoke-Checked $Py @("-m","unittest","discover","-s","tests","-p","test_popular_catalog.py","-v")
+Invoke-Checked $Py @("-m","unittest","discover","-s","tests","-p","test_station_provisioning.py","-v")
 $Version = (& $Py -c "from msh.release import VERSION; print(VERSION)").Trim()
 if ($LASTEXITCODE -ne 0 -or $Version -notmatch '^\d+\.\d+\.\d+$') { throw "Version not found" }
 $Common = @("-m","PyInstaller","--noconfirm","--clean","--onedir","--paths",$Root,"--name","MobileServiceHub","--workpath","build/windows","--specpath","build/windows","--add-data","$Root/catalog/android.json:catalog","--add-data","$Root/catalog/ios.json:catalog","--add-data","$Root/catalog/ios_packages.json:catalog","--add-data","$Root/catalog/rustore_sources.json:catalog","--add-data","$Root/catalog/popular.json:catalog")

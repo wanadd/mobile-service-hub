@@ -147,6 +147,21 @@ class Admin(Commercial):
                     "audit":rows("SELECT at,actor,action,org,target FROM admin_audit"+w+" ORDER BY id DESC LIMIT 200",p),
                     "payments":rows("SELECT * FROM sandbox_payment"+w+" ORDER BY created DESC LIMIT 200",p) if self.sandbox else []}
 
+    def repository_check(self,token,csrf,release):
+        from . import repository_audit,package_manifest
+        from .release_lifecycle import snapshot
+        if not isinstance(csrf,str) or not csrf:raise Denied("CSRF required")
+        with self.tx() as db:
+            u=self.actor(db,token,csrf)
+            if u["role"]!="owner":raise Denied("Owner only")
+            row=snapshot(db,release)
+        folder=self.path.parent/(self.path.name+".packages")
+        report=repository_audit.audit(folder,[row],byte_limit=repository_audit.WEB_BYTES,seconds=8,pin=package_manifest.configured_pin())
+        with self.tx() as db:
+            u=self.actor(db,token,csrf)
+            if u["role"]!="owner" or snapshot(db,release)!=row:raise Conflict("Release changed during audit")
+        return report
+
     def mutate(self,token,csrf,action,data):
         if not isinstance(csrf,str) or not csrf:
             raise Denied("CSRF required")
@@ -245,10 +260,11 @@ class Admin(Commercial):
                 global_only();target=checked(data["id"]);platform=data["platform"]
                 if platform not in ("ios","android"): raise ValueError("Invalid platform")
                 db.execute("INSERT INTO app(id,name,platform,source) VALUES(?,?,?,?)",(target,checked(data["name"]),platform,checked(data["source"],500)))
-            elif action in ("release_state","release_grant"):
+            elif action in ("release_state","release_grant","release_withdraw"):
                 global_only()
                 if data.get("confirmed") is not True:raise Denied("Confirm distribution authorization")
                 org,target=distribution.admin_change(db,action,data)
+                if action=="release_withdraw":action+="_"+data["reason"]
             elif action=="app_edit":
                 global_only();target=data["id"]
                 if not db.execute("UPDATE app SET name=?,source=? WHERE id=?",(checked(data["name"]),checked(data["source"],500),target)).rowcount:

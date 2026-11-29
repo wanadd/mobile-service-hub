@@ -116,7 +116,15 @@ def main():
         out=root/"download";out.mkdir()
         path=download(c,row,out,owner_confirmed=True,pin=key.public_key().public_bytes_raw())
         assert path.read_bytes()==raw
+        status,_,body=action(owner,"repository_check",release=rid)
+        assert status==200 and "SHA-256 совпадает" in body
+        assert action(manager,"repository_check",release=rid)[0]==403
         assert action(owner,"release_grant",release=rid,org=org,active=0,confirmed="yes")[0]==303
+        require_http(lambda:c.req("/v2/packages/download",{"release":rid,"offset":0}),403)
+        assert action(owner,"release_grant",release=rid,org=org,active=1,confirmed="yes")[0]==303
+        assert action(owner,"release_withdraw",release=rid,reason="integrity",confirmed="yes")[0]==303
+        assert action(owner,"release_state",release=rid,active=1,confirmed="yes")[0]==403
+        assert not c.req("/v2/packages/catalog")["releases"]
         require_http(lambda:c.req("/v2/packages/download",{"release":rid,"offset":0}),403)
         # Distinct internal iOS grant and compatibility report.
         assert action(owner,"app",id="org.example.ios",name="Synthetic IPA",platform="ios",source="test")[0]==303
@@ -163,7 +171,7 @@ def main():
         restored=backup_restore(core,dsn,SCHEMA,confirmed=True)
         assert restored["restore_verified"] and restored["repository_files_verified"]==3
         print(json.dumps({"backend":"PostgreSQL","schema_version":first["version"],"base_tables":initial["tables"],
-             "admin_http":True,"seller_code_login":True,"manager_viewer_scope":True,"signed_package_download":True,"revocation":True,
+             "admin_http":True,"seller_code_login":True,"manager_viewer_scope":True,"signed_package_download":True,"revocation":True,"repository_audit_http":True,"release_withdrawal":True,
              "ios_observation_scope":True,"retail_and_bonus":True,"csv_export":True,"ledger_balance_ok":True,"telemetry_snapshot":True,
              "runtime_ddl_denied":True,"migration_idempotent":True,"backup_restore":restored,"synthetic_only":True},indent=2))
     finally:

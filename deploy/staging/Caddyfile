@@ -8,7 +8,7 @@ https://localhost:18443 {
         max_size 8KB
     }
     @station {
-        path /v2/overview /v2/history /v2/start /v2/evidence /v2/lookup /v2/packages/catalog /v2/packages/download /v2/packages/manifest /v2/packages/observe /v2/staff/login /v2/staff/logout /v2/staff/heartbeat /v2/staff/activity/start /v2/staff/activity/finish
+        path /v2/overview /v2/history /v2/start /v2/evidence /v2/lookup /v2/packages/catalog /v2/packages/download /v2/packages/manifest /v2/packages/observe /v2/staff/login /v2/staff/logout /v2/staff/heartbeat /v2/staff/activity/start /v2/staff/activity/finish /v2/station/check
     }
     handle @station {
         reverse_proxy api:8770

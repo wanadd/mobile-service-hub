@@ -1,5 +1,6 @@
 """Server-rendered local administration UI. No third-party scripts or public deployment."""
 import argparse
+import datetime as dt
 import getpass
 import html
 import json
@@ -106,7 +107,12 @@ def dashboard(d):
     cols=["Операций","Подтв.","Ошибка","Отмена","Ожидают","Успех завершённых","Списано","Справочная стоимость","Тех. вызовов","Возврат","Исключение","Не завершено"]
     out.append(table(["Организация","Магазин","Продавец","Код"]+cols,[(r["org_name"],r["store_name"],r["name"],"Выдан" if r["code_issued"] else "Нет")+metrics(r) for r in staff["employees"]]))
     out.append('<h3>По магазинам</h3>'+table(["Организация","Магазин"]+cols,[(r["organization"],r["name"])+metrics(r) for r in staff["stores"]]))
-    out.append('<h3>Связь с рабочими местами (до 1000)</h3><p class="muted">Последняя связь не доказывает присутствие продавца или рабочее время. При длительной операции статус может устареть.</p>'+table(["Организация","Магазин","ПК","Последний продавец","Связь"],[(r["org_name"],r["store_name"],r["name"],r["employee"],{"recent":"Недавняя связь","stale":"Нет свежего подтверждения","unknown":"Не проверено","disabled":"Отключено"}[r["state"]]) for r in staff["presence"]]))
+    states={"recent":"Недавняя связь","stale":"Нет свежего подтверждения","unknown":"Не проверено","disabled":"Отключено"}
+    counts={k:sum(r["state"]==k for r in staff["presence"]) for k in states}
+    def presence_utc(value):
+        try:return dt.datetime.fromtimestamp(value,dt.timezone.utc).isoformat(timespec="seconds")
+        except (ValueError,TypeError,OverflowError,OSError):return "—"
+    out.append('<h3>Связь с рабочими местами (до 1000)</h3><p class="muted">Последняя связь не доказывает присутствие продавца или рабочее время. При длительной операции статус может устареть. Обновите страницу для нового снимка.</p><div class="grid">'+''.join('<div class="metric">'+esc(label)+'<strong>'+str(counts[k])+'</strong></div>' for k,label in states.items())+'</div>'+table(["Организация","Магазин","ПК","Последний продавец","Связь","Последний сигнал UTC"],[(r["org_name"],r["store_name"],r["name"],r["employee"],states[r["state"]],presence_utc(r["seen"])) for r in staff["presence"]]))
     out.append('<details><summary>По продавцам и услугам (до 2000 групп)</summary>'+table(["Магазин","Продавец","Услуга","Всего","Подтверждено","Ошибки","Отмены","Ожидают"],[(r["store_name"],r["name"],r["service"],r["total"],r["success"],r["failed"],r["cancelled"],r["pending"]) for r in staff["by_service"]])+'</details>')
     out.append('<p class="muted">Старые операции без входа по коду (не включены в персональный KPI): '+esc(staff["unattributed_legacy"])+'</p></section>')
     out.append(business_panel(d,csrf,write,orgs,stores,emps))
@@ -140,14 +146,21 @@ def dashboard(d):
         out.append(form(csrf,"app_state",select("id","Приложение",apps)+select("status","Статус",[("disabled","Отключено"),("unverified","Не проверено")]),"Изменить статус"))
     repo=d["distribution"]
     out.append('<h3>Репозиторий версий</h3><p class="muted">Импорт через защищённый локальный CLI. Новые версии выключены; доступ только по разрешению организации. Наблюдения станции не являются доказательством установки.</p>')
-    out.append(table(["ID","Приложение","Версия / сборка","Метод","SHA-256","Байт","Активна"],[(r["id"],r["name"],r["version"]+" / "+r["build"],r["method"],r["sha256"],r["size"],r["active"]) for r in repo["releases"]]))
+    out.append(table(["ID","Приложение","Версия / сборка","Метод","SHA-256","Байт","Документы","Состояние"],[(r["id"],r["name"],r["version"]+" / "+r["build"],r["method"],r["sha256"],r["size"],"Записаны оператором" if r.get("review_status")=="operator_documented" else "Отдельная проверка не записана",{"withdrawn":"Отозвана","inactive":"Выключена","active":"Активна"}.get(r.get("lifecycle"),"Неизвестно")) for r in repo["releases"]]))
+    if owner:
+        out.append('<p class="muted">Ссылки на документы и совпадение подписи — запись проверки оператора, не юридическое заключение. Новый импорт не публикуется автоматически.</p>')
+        out.append(table(["Версия","Документ издателя","Документ прав","SHA-256 комплекта доказательств"],[(r["id"],r["review_evidence"]["publisher_ref"],r["review_evidence"]["rights_ref"],r["review_evidence"]["evidence_sha256"]) for r in repo["releases"] if "review_evidence" in r]))
     if owner and repo["releases"]:
-        rel=[(r["id"],r["name"]+" "+r["version"]+" / "+r["build"]) for r in repo["releases"]]
+        rel=[(r["id"],r["name"]+" "+r["version"]+" / "+r["build"]) for r in repo["releases"] if r.get("lifecycle")!="withdrawn"]
         confirm='<label><input type="checkbox" name="confirmed" value="yes" required> Подтверждаю права и действие</label>'
-        out.append(form(csrf,"release_state",select("release","Версия",rel)+select("active","Публикация",[("0","Отключить"),("1","Включить")])+confirm,"Изменить публикацию"))
-        if orgs:
+        if rel:
+            out.append(form(csrf,"release_state",select("release","Версия",rel)+select("active","Публикация",[("0","Отключить"),("1","Включить")])+confirm,"Изменить публикацию"))
+            out.append(form(csrf,"release_withdraw",select("release","Версия",rel)+select("reason","Причина",[("integrity","Целостность"),("signer","Подпись"),("rights","Права"),("compatibility","Совместимость"),("other","Другое")])+confirm,"Отозвать версию и все разрешения",danger=True))
+        if orgs and rel:
             out.append(form(csrf,"release_grant",select("release","Версия",rel)+select("org","Организация",orgs)+select("active","Доступ",[("0","Отозвать"),("1","Разрешить")])+confirm,"Изменить доступ"))
         out.append(table(["Версия","Организация","Доступ"],[(r["release"],r["org"],r["active"]) for r in repo["grants"]]))
+        audit_rel=[(r["id"],r["name"]+" "+r["version"]+" / "+r["build"]) for r in repo["releases"]]
+        out.append(form(csrf,"repository_check",select("release","Версия для проверки",audit_rel),"Проверить целостность файла"))
     out.append(table(["Версия","Модель","iOS","Сообщённый результат","Станций"],[(r["release"],r["product"],r["ios"],r["status"],r["reports"]) for r in repo["observations"]]))
     out.append(table(["Услуга","Цена","Кредиты"],[(s["name"],money(s["price"]),s["units"]) for s in d["services"]]))
     if owner:
@@ -180,6 +193,7 @@ def handler(admin,origin):
     host=urlsplit(origin).netloc
     secure=urlsplit(origin).scheme=="https"
     login_lock=threading.Lock()
+    repository_lock=threading.Lock()
     attempts=[]
     class Web(BaseHTTPRequestHandler):
         def setup(self):
@@ -254,6 +268,13 @@ def handler(admin,origin):
                     return self.send(303,"",cookie=self.cookie(expired=True),location="/login")
                 if self.path!="/action": return self.send(404,page("404","<p>Страница не найдена.</p>"))
                 action=f.pop("action");csrf=f.pop("csrf")
+                if action=="repository_check":
+                    if not repository_lock.acquire(blocking=False):raise Conflict("Audit busy")
+                    try: report=admin.repository_check(self.token(),csrf,f["release"])
+                    finally:repository_lock.release()
+                    row=report["results"][0]
+                    labels={"hash_verified":"SHA-256 совпадает","missing":"Файл отсутствует","size_mismatch":"Размер не совпадает","hash_mismatch":"SHA-256 не совпадает","changed":"Файл изменился","not_checked_budget":"Лимит веб-проверки; используйте локальный CLI","not_checked_timeout":"Лимит времени; используйте локальный CLI","unsafe_file":"Небезопасный файл","unsafe_repository":"Небезопасный репозиторий","unreadable":"Файл недоступен","invalid_metadata":"Некорректные метаданные"}
+                    return self.send(200,page("Аудит репозитория",'<section><h1>Аудит репозитория</h1>'+table(["Версия","Файл","Манифест","Старая активная Android-версия без отдельной проверки"],[(row["release"],labels.get(row["blob"],row["blob"]),row["manifest"],"Да" if row["legacy_active"] else "Нет")])+'<p>Доступ и публикация не изменены. При нарушении владелец может отозвать версию отдельно. Отсутствие ключа манифеста не означает проверку подписи.</p><a href="/#catalog">К каталогу</a></section>'))
                 if action in ("retail_record","business_tariff","business_goal"):
                     for src,dst in (("amount_rub","amount"),("cost_rub","cost"),("price_rub","price"),("revenue_rub","revenue"),("bonus_pct","bonus_bps")):
                         if src in f:f[dst]=business.hundredths(f.pop(src))

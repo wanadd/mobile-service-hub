@@ -32,6 +32,50 @@ RUSTORE_PAID=(
 ("com.Tu154Pilot.metrosim3d","Metro Simulator X","Игры","620"),
 ("com.xendex.beholder","Beholder","Игры","199"),
 )
+# Curated public F-Droid package references, not popularity ranks.
+FDROID_APPS=(
+    ("org.kde.kdeconnect_tp","KDE Connect","Инструменты"),
+    ("me.zhanghai.android.files","Material Files","Инструменты"),
+    ("net.gsantner.markor","Markor","Работа и продуктивность"),
+    ("de.dennisguse.opentracks","OpenTracks","Спорт"),
+    ("eu.faircode.email","FairEmail","Общение"),
+    ("de.danoeh.antennapod","AntennaPod","Музыка"),
+    ("org.fossify.calendar","Fossify Calendar","Работа и продуктивность"),
+    ("org.fossify.contacts","Fossify Contacts","Общение"),
+    ("org.fossify.filemanager","Fossify File Manager","Инструменты"),
+    ("org.fossify.gallery","Fossify Gallery","Фото и видео"),
+    ("net.sourceforge.opencamera","Open Camera","Фото и видео"),
+    ("com.beemdevelopment.aegis","Aegis","Инструменты"),
+    ("org.videolan.vlc","VLC","Видео"),
+    ("org.mozilla.fennec_fdroid","Fennec F-Droid","Инструменты"),
+    ("app.organicmaps","Organic Maps","Навигация"),
+    ("org.fossify.musicplayer","Fossify Music Player","Музыка"),
+    ("org.fossify.notes","Fossify Notes","Работа и продуктивность"),
+    ("org.fossify.clock","Fossify Clock","Инструменты"),
+    ("com.termux","Termux","Разработчикам"),
+    ("org.schabi.newpipe","NewPipe","Видео"),
+    ("com.fsck.k9","Thunderbird / K-9 Mail","Общение"),
+    ("org.tasks","Tasks.org","Работа и продуктивность"),
+    ("org.localsend.localsend_app","LocalSend","Инструменты"),
+    ("org.fdroid.basic","F-Droid Basic","Инструменты"),
+    ("org.wikipedia","Wikipedia","Образование"),
+    ("org.fossify.phone","Fossify Phone","Общение"),
+    ("org.fossify.messages","Fossify Messages","Общение"),
+    ("org.fossify.voicerecorder","Fossify Voice Recorder","Музыка"),
+    ("org.fossify.keyboard","Fossify Keyboard","Инструменты"),
+    ("com.github.libretube","LibreTube","Видео"),
+    ("com.aurora.store","Aurora Store","Инструменты"),
+    ("org.fossify.paint","Fossify Paint","Графика и дизайн"),
+    ("org.fossify.camera","Fossify Camera","Фото и видео"),
+    ("com.github.ashutoshgngwr.noice","Noice","Здоровье и фитнес"),
+    ("com.ichi2.anki","AnkiDroid","Образование"),
+    ("org.sufficientlysecure.keychain","OpenKeychain","Инструменты"),
+    ("com.artifex.mupdf.viewer.app","MuPDF viewer","Книги"),
+    ("org.connectbot","ConnectBot","Разработчикам"),
+    ("org.jitsi.meet","Jitsi Meet","Общение"),
+    ("im.vector.app","Element","Общение"),
+    ("org.briarproject.briar.android","Briar","Общение"),
+)
 RUSTORE_CATEGORIES={"Все":"all","Финансы":"finance","Государственные":"state","Инструменты":"tools","Навигация":"transport","Покупки":"purchases","Общение":"social","Развлечения":"entertainment","Объявления":"adsandservices","Бизнес":"business","Здоровье и фитнес":"health","Путешествия":"travelling","Образование":"education","Книги":"books","Образ жизни":"lifestyle","Спорт":"sport","Новости":"news","Родителям":"parenting","Питомцы":"pets","Еда и напитки":"foodanddrink","Игры":"games/all"}
 PRICING={"free","paid","unknown"}
 LABELS={"free":"Бесплатная загрузка","paid":"Платная загрузка","unknown":"Цена не подтверждена"}
@@ -52,6 +96,7 @@ class App:
     def url(self):
         if self.store=="apple":return "https://apps.apple.com/ru/app/id"+self.app_id
         if self.store=="rustore":return "https://www.rustore.ru/catalog/app/"+self.app_id
+        if self.store=="fdroid":return "https://f-droid.org/packages/"+self.app_id+"/"
         return "https://play.google.com/store/apps/details?id="+self.app_id+"&hl=ru&gl=RU"
 
 def load(path=PATH):
@@ -60,6 +105,8 @@ def load(path=PATH):
         rows[("rustore",s.package,s.category)]=App("rustore",s.package,s.name,s.category,"unknown",source="https://www.rustore.ru/catalog/")
     for pkg,name,category,amount in RUSTORE_PAID:
         rows[("rustore",pkg,category)]=App("rustore",pkg,name,category,"paid",amount,"RUB",source="https://www.rustore.ru/catalog/games/all/paid" if category=="Игры" else "https://www.rustore.ru/catalog/all/paid")
+    for pkg,name,category in FDROID_APPS:
+        rows[("fdroid",pkg,category)]=App("fdroid",pkg,name,category,"free","0",source="https://f-droid.org/packages/"+pkg+"/")
     path=Path(path)
     if not path.exists():return tuple(rows.values())
     if path.is_symlink() or path.stat().st_size>8*1024*1024:raise ValueError("Invalid catalog snapshot")
@@ -83,6 +130,19 @@ def load(path=PATH):
 def search(apps,query="",store="",category="",pricing=""):
     q=query.strip().casefold()
     return tuple(a for a in apps if (not store or a.store==store) and (not category or a.category==category) and (not pricing or a.pricing==pricing) and q in (a.name+" "+a.app_id+" "+a.category).casefold())
+
+def archive_index(report):
+    """Join only verified exact Android package IDs, never infer store provenance."""
+    result={}
+    for row in report["results"]:
+        if row.get("status") not in ("hash_verified","signature_reverified"):
+            continue
+        package=row["package"]
+        result.setdefault(package,set()).add(row["version_code"])
+    return {key:tuple(sorted(versions,reverse=True)) for key,versions in result.items()}
+
+def archive_versions(app,index):
+    return index.get(app.app_id,()) if app.platform=="android" else ()
 
 def rustore_chart(category,pricing):
     if category not in RUSTORE_CATEGORIES or pricing not in ("free","paid"):raise ValueError("Invalid chart")

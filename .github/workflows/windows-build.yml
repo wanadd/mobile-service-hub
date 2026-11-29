@@ -1,6 +1,11 @@
 name: Windows x64 RC
 on:
   workflow_dispatch:
+    inputs:
+      retain_artifact:
+        description: Retain unsigned RC artifact (not a release)
+        type: boolean
+        default: true
 permissions:
   contents: read
 concurrency:
@@ -40,6 +45,7 @@ jobs:
             "$hash  $($_.Name)" | Add-Content -Encoding ascii dist/installer/SHA256SUMS.txt
           }
       - name: RC artifact (unsigned, not production accepted)
+        if: ${{ inputs.retain_artifact }}
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: MobileServiceHub-Windows-x64-RC

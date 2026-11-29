@@ -7,6 +7,10 @@ import json
 import os
 import stat
 import time
+import re
+import ssl
+import socket
+from urllib.error import HTTPError,URLError
 from pathlib import Path
 from .client import Client
 from .station_config import config_dir,atomic_text
@@ -65,6 +69,27 @@ def configured(root):
     if len(c.token)<30 or c.token.startswith("staff_"):raise ValueError("Invalid station credential")
     return c.url,c.token
 
+def check_station(url,token,*,factory=Client):
+    """No login, no writes; return bounded, safe diagnostics only."""
+    try:
+        c=factory(url,token)
+        if not isinstance(token,str) or not 30<=len(token)<=200 or token.startswith("staff_"):raise ValueError("Station token required")
+        r=c.req("/v2/station/check")
+        if not isinstance(r,dict) or set(r)!={"schema","station_id","station","store","organization"} or type(r["schema"]) is not int or r["schema"]!=1 or not isinstance(r["station_id"],str) or not re.fullmatch(r"[a-f0-9]{32}",r["station_id"]):raise ValueError("Invalid station response")
+        for k in ("station","store","organization"):
+            if not isinstance(r[k],str) or not 0<len(r[k])<=100 or not r[k].isprintable():raise ValueError("Invalid station identity")
+        return {"status":"authorized","identity":r}
+    except HTTPError as e:
+        status={401:"denied",403:"denied",404:"unsupported",429:"limited",503:"unavailable"}.get(e.code,"server_error")
+        e.close();return {"status":status}
+    except URLError as e:
+        reason=e.reason
+        return {"status":"tls_error" if isinstance(reason,ssl.SSLError) else "timeout" if isinstance(reason,(TimeoutError,socket.timeout)) else "unreachable"}
+    except ssl.SSLError:return {"status":"tls_error"}
+    except (TimeoutError,socket.timeout):return {"status":"timeout"}
+    except OSError:return {"status":"unreachable"}
+    except (ValueError,TypeError,KeyError):return {"status":"invalid"}
+
 def login(url,station_token,code,*,factory=Client):
     if not isinstance(code,str) or not CODE.fullmatch(code):raise Denied("12-digit seller code required")
     c=factory(url,station_token)
@@ -79,6 +104,10 @@ def main():
     p=argparse.ArgumentParser(description="One-time administrator station provisioning")
     p.add_argument("url")
     a=p.parse_args()
-    provision(config_dir(),a.url,getpass.getpass("Station token: "))
+    token=getpass.getpass("Station token: ");r=check_station(a.url,token)
+    if r["status"]!="authorized":raise SystemExit("Station check failed: "+r["status"])
+    ident=r["identity"];print("Organization: "+ident["organization"]+" / Store: "+ident["store"]+" / Station: "+ident["station"])
+    if input("Save this station credential? Type YES: ")!="YES":raise SystemExit("Not saved")
+    provision(config_dir(),a.url,token)
     print("Station configured. Seller enters personal code only.")
 if __name__=="__main__":main()

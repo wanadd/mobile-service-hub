@@ -55,6 +55,12 @@ def station_identity(db,token):
     if not a:raise Denied("Station authorization required")
     return a
 
+def station_check(core,token):
+    """Read-only workstation authorization, independent of seller login."""
+    with core.tx() as db:
+        a=station_identity(db,token)
+        return {"schema":1,"station_id":a["id"],"station":a["station_name"],"store":a["store_name"],"organization":a["org_name"]}
+
 def login(core,token,code,*,clock=time.time):
     # Failed attempts must commit; don't raise until outside transaction.
     outcome=None

@@ -9,6 +9,7 @@ import time
 import stat
 import urllib.error
 import json
+import re
 from .distribution import CHUNK,MAX_SIZE,ID,HASH,STATES
 from .android import PACKAGE
 from .ipa import BUNDLE
@@ -30,6 +31,23 @@ def validate(doc):
 
 def sync(client):
     return validate(client.req("/v2/packages/catalog"))
+
+def newest_android_ids(rows):
+    """Advisory: highest numeric build among currently granted Android releases.
+
+    Conflicting top builds and groups with invalid build values are not labelled.
+    This is neither device compatibility nor an update/install recommendation.
+    """
+    groups={}
+    for row in rows:
+        if row["platform"]=="android":groups.setdefault(row["app"],[]).append(row)
+    result=set()
+    for group in groups.values():
+        if any(not re.fullmatch(r"[0-9]{1,19}",r["build"]) or not 0<int(r["build"])<=2**63-1 for r in group):continue
+        highest=max(int(r["build"]) for r in group)
+        candidates=[r for r in group if int(r["build"])==highest]
+        if len(candidates)==1:result.add(candidates[0]["id"])
+    return frozenset(result)
 
 def check_manifest(client,selected,pin):
     if pin is not None:

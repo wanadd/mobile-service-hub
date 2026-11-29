@@ -1,7 +1,7 @@
 import io,json,tempfile,unittest
 from pathlib import Path
-from unittest.mock import Mock
-from msh.fdroid_batch import PACKAGES,version,one,batch,AndroidError
+from unittest.mock import Mock,patch
+from msh.fdroid_batch import PACKAGES,version,one,batch,main,AndroidError
 
 P=PACKAGES[0]
 def response(package=P,v=123):
@@ -32,3 +32,11 @@ class FdroidBatchTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as d:
             with self.assertRaises(AndroidError):batch(Path(d),packages=PACKAGES[:1])
             with self.assertRaises(AndroidError):batch(Path(d),confirmed=True,packages=(P,P))
+
+    def test_cli_selected_packages_only(self):
+        selected = PACKAGES[-2:]
+        args = ["fdroid_batch", "--confirmed", "--package", selected[0], "--package", selected[1]]
+        with patch("sys.argv", args), patch("msh.fdroid_batch.batch", return_value={"requested":2,"verified":2}) as run, patch("builtins.print"):
+            self.assertEqual(main(), 0)
+        self.assertEqual(tuple(run.call_args.kwargs["packages"]), selected)
+        self.assertTrue(run.call_args.kwargs["confirmed"])

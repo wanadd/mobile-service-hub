@@ -6,6 +6,7 @@ from .db_safety import readonly
 
 PATHS=frozenset(("/v1/services","/v1/balance","/v1/operations/start","/v1/operations/finish","/v2/overview","/v2/history","/v2/start","/v2/evidence","/v2/lookup","/v2/packages/catalog","/v2/packages/download","/v2/packages/manifest","/v2/packages/observe","/v2/staff/login","/v2/staff/logout","/v2/staff/heartbeat","/v2/staff/activity/start","/v2/staff/activity/finish"))
 BUCKETS=(10,50,100,250,500,1000,5000,30000)
+PATHS=PATHS|{"/v2/station/check"}
 
 class Metrics:
     def __init__(self):

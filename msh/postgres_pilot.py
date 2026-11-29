@@ -21,7 +21,7 @@ from .core import Denied
 from .postgres_rehearsal import SCHEMA
 
 PATHS=frozenset(("/v1/services","/v1/balance","/v2/overview","/v2/history","/v2/start","/v2/evidence","/v2/lookup","/v2/staff/login","/v2/staff/logout","/v2/staff/heartbeat","/v2/staff/activity/start","/v2/staff/activity/finish","/health/live","/health/metrics"))
-FULL_PATHS=PATHS|{"/v2/packages/catalog","/v2/packages/download","/v2/packages/manifest","/v2/packages/observe","/health/ready"}
+FULL_PATHS=PATHS|{"/v2/packages/catalog","/v2/packages/download","/v2/packages/manifest","/v2/packages/observe","/health/ready","/v2/station/check"}
 
 def local_socket(dsn):
     d=conninfo_to_dict(dsn)

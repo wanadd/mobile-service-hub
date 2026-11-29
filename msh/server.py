@@ -55,6 +55,7 @@ def handler(core):
                         return self.reply(200 if ok else 503,{"ready":ok})
                     elif self.path=='/v1/services': result=core.services(token)
                     elif self.path=='/v1/balance': result=core.balance(token)
+                    elif isinstance(core,Commercial) and self.path=='/v2/station/check': result=staff.station_check(core,token)
                     elif isinstance(core,Commercial) and self.path=='/v2/overview': result=core.overview(token)
                     elif isinstance(core,Commercial) and self.path=='/v2/history': result=core.history(token)
                     elif isinstance(core,Commercial) and self.path=='/v2/packages/catalog': result=distribution.catalog(core,token)
